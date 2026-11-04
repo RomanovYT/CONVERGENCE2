@@ -16,16 +16,23 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
+import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name="PedroJoshTeleOp")
 public class PedroJoshTeleOp extends OpMode{
 
     private Follower follower;
     private boolean lastStart = false;
+    private Servo JustinTucker = null;
+    private static final double SERVO_POS_OUT = -1.0;
+    private static final double SERVO_POS_IN = 1.0;
 
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
+        JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
+
+        JustinTucker.setPosition(SERVO_POS_IN);
     }
 
     @Override
@@ -44,5 +51,11 @@ public class PedroJoshTeleOp extends OpMode{
         );
 
         follower.update();
+
+        if (gamepad1.x) {
+            JustinTucker.setPosition(SERVO_POS_OUT);
+        } else {
+            JustinTucker.setPosition(SERVO_POS_IN);
+        }
     }
 }
