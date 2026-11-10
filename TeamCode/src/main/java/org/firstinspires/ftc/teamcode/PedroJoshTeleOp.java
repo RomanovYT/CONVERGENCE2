@@ -42,6 +42,10 @@ public class PedroJoshTeleOp extends OpMode{
     private final double TURRET_OFFSET_Y = 0.0;
     private double targetHeading = 0.0;
 
+    private final SlewRateLimiter driveLimiter = new SlewRateLimiter(5.0);
+    private final SlewRateLimiter strafeLimiter = new SlewRateLimiter(5.0);
+    private final SlewRateLimiter rotateLimiter = new SlewRateLimiter(5.0);
+
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
@@ -70,9 +74,9 @@ public class PedroJoshTeleOp extends OpMode{
     public void loop() {
         ManualDrive.driveOrHold(
                 follower,
-                -gamepad1.left_stick_y,
-                -gamepad1.left_stick_x,
-                -gamepad1.right_stick_x
+                driveLimiter.calculate(-gamepad1.left_stick_y),
+                strafeLimiter.calculate(-gamepad1.left_stick_x),
+                rotateLimiter.calculate(-gamepad1.right_stick_x)
         );
 
         follower.update();
