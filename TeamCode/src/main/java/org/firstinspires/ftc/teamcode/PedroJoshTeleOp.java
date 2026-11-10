@@ -24,8 +24,8 @@ public class PedroJoshTeleOp extends OpMode{
     private Follower follower;
     private boolean lastStart = false;
     private Servo JustinTucker = null;
-    private static final double SERVO_POS_OUT = -1.0;
-    private static final double SERVO_POS_IN = 1.0;
+    private static final double SERVO_POS_OUT = 0.325;
+    private static final double SERVO_POS_IN = 0.85;
 
     @Override
     public void init() {
