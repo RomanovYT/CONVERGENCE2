@@ -14,6 +14,7 @@ public class IncrementServo {
     private boolean lastIncreaseState;
     private boolean lastDecreaseState;
     private boolean increaseLastPressed;
+    private double holdIntervalMs;
     private final ElapsedTime holdTimer = new ElapsedTime();
 
     public IncrementServo(Servo servo, double startPos, double maxPos, double minPos, double stepSize) {
@@ -22,6 +23,18 @@ public class IncrementServo {
         this.maxPos = maxPos;
         this.minPos = minPos;
         this.stepSize = stepSize;
+        this.holdIntervalMs = 45;
+
+        servo.setPosition(startPos);
+    }
+
+    public IncrementServo(Servo servo, double startPos, double maxPos, double minPos, double stepSize, double holdIntervalMs) {
+        this.servo = servo;
+        this.position = startPos;
+        this.maxPos = maxPos;
+        this.minPos = minPos;
+        this.stepSize = stepSize;
+        this.holdIntervalMs = holdIntervalMs;
 
         servo.setPosition(startPos);
     }
@@ -39,10 +52,7 @@ public class IncrementServo {
             increaseLastPressed = false;
             holdTimer.reset();
         }
-
         if (holdButton) {
-            double holdIntervalMs = 45;
-
             if (holdTimer.milliseconds() >= holdIntervalMs) {
                 if (increaseLastPressed) {
                     position = Math.min(position + stepSize, maxPos);
