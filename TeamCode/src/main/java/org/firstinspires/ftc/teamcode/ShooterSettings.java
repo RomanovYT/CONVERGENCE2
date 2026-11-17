@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+/* package org.firstinspires.ftc.teamcode;
 
 public class ShooterSettings {
     private static final LUTPoint[] nectarLUT = {
@@ -57,4 +57,4 @@ public class ShooterSettings {
         return new ShooterSettings(lut[0].rpm, lut[0].hoodAngle);
     }
 }
-
+*/
