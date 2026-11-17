@@ -1,0 +1,46 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+
+@Config
+@TeleOp(name = "Flywheel PIDF Tuner", group = "Tuning")
+public class FlywheelPIDFTuner extends LinearOpMode {
+
+    public static double kP = 0.0;
+    public static double kI = 0.0;
+    public static double kD = 0.0;
+    public static double kF = 27.5;
+    public static double targetVelocity = 600.0;
+
+    @Override
+    public void runOpMode() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+
+        DcMotorEx shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        waitForStart();
+
+        while (opModeIsActive()) {
+            shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
+            shooter.setVelocity(targetVelocity);
+
+            double currentVelocity = shooter.getVelocity();
+            double error = targetVelocity - currentVelocity;
+
+            telemetry.addData("Target Velocity", targetVelocity);
+            telemetry.addData("Current Velocity", currentVelocity);
+            telemetry.addData("Error", error);
+            telemetry.addData("Motor Current (Amps)", shooter.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS));
+            telemetry.addData("Current Position", shooter.getCurrentPosition());
+            telemetry.update();
+        }
+    }
+}

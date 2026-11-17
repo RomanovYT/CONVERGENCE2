@@ -48,6 +48,15 @@ public class PedroJoshTeleOp extends OpMode{
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        double kF = 10.0;
+        double kP = 0.0;
+        double kI = 0.0;
+        double kD = 0.0;
+
+        shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
 
         /* JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
         JustinTuckerIncrement = new IncrementServo(JustinTucker, 0.85, 1, -1, 0.01);
@@ -87,7 +96,7 @@ public class PedroJoshTeleOp extends OpMode{
         if (Math.abs(intakePower) < 0.05) {
             intakePower = 0.0;
         }
-        intake.setPower(-intakePower);
+        intake.setPower(intakePower);
 
         /* if (gamepad1.x) {
             JustinTucker.setPosition(SERVO_POS_OUT);
