@@ -27,11 +27,13 @@ public class PedroJoshTeleOp extends OpMode{
     private boolean lastStart = false;
     private Servo JustinTucker = null;
     private DcMotorEx shooter;
+    private DcMotor intake;
 
     private IncrementServo JustinTuckerIncrement;
     private IncrementMotor shooterIncrement;
     private static final double SERVO_POS_OUT = 0.325;
     private static final double SERVO_POS_IN = 0.85;
+    private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
 
 
 
@@ -41,6 +43,10 @@ public class PedroJoshTeleOp extends OpMode{
         follower = Constants.create(hardwareMap);
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         shooterIncrement = new IncrementMotor(shooter, 10, 6000, -6000);
+        intake = hardwareMap.get(DcMotor.class, "intake");
+
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
 
         /* JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
@@ -76,6 +82,12 @@ public class PedroJoshTeleOp extends OpMode{
         if (gamepad2.left_bumper) {
             shooterIncrement.setVelocity(0.0);
         }
+
+        double intakePower = intakeLimiter.calculate(gamepad2.right_trigger - gamepad2.left_trigger);
+        if (Math.abs(intakePower) < 0.05) {
+            intakePower = 0.0;
+        }
+        intake.setPower(-intakePower);
 
         /* if (gamepad1.x) {
             JustinTucker.setPosition(SERVO_POS_OUT);
