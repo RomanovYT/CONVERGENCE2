@@ -12,11 +12,14 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 @TeleOp(name = "Flywheel PIDF Tuner", group = "Tuning")
 public class FlywheelPIDFTuner extends LinearOpMode {
 
-    public static double kP = 0.0;
+    public static double kP = 0.5;
     public static double kI = 0.0;
     public static double kD = 0.0;
-    public static double kF = 27.5;
-    public static double targetVelocity = 600.0;
+    public static double kF = 35.0;
+    public static double targetVelocity = 1000.0;
+
+    public static double TICKS_PER_REV = 28.0;
+    public static double targetTicksPerSec = (targetVelocity * TICKS_PER_REV) / 60.0;
 
     @Override
     public void runOpMode() {
@@ -30,12 +33,12 @@ public class FlywheelPIDFTuner extends LinearOpMode {
 
         while (opModeIsActive()) {
             shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
-            shooter.setVelocity(targetVelocity);
+            shooter.setVelocity(targetTicksPerSec);
 
             double currentVelocity = shooter.getVelocity();
             double error = targetVelocity - currentVelocity;
 
-            telemetry.addData("Target Velocity", targetVelocity);
+            telemetry.addData("Target Velocity", targetTicksPerSec);
             telemetry.addData("Current Velocity", currentVelocity);
             telemetry.addData("Error", error);
             telemetry.addData("Motor Current (Amps)", shooter.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS));
