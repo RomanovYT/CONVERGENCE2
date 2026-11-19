@@ -51,12 +51,7 @@ public class PedroJoshTeleOp extends OpMode{
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        double kF = 10.0;
-        double kP = 0.0;
-        double kI = 0.0;
-        double kD = 0.0;
 
-        shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
 
         /* JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
         JustinTuckerIncrement = new IncrementServo(JustinTucker, 0.85, 1, -1, 0.01);
@@ -70,6 +65,21 @@ public class PedroJoshTeleOp extends OpMode{
     public void start() {
         follower.setPose(OpModeStorage.autonomousEndPose);
         follower.update();
+
+        double kP = 32.0;
+        double kI = 0.0;
+        double kD = 1.0;
+        double targetVelocity = 5000.0;
+        double TICKS_PER_REV = 28.0;
+
+        double tpsLow = 280.0, kfLow = 20.83;
+        double tpsHigh = 5000.0, kfHigh = 12.68;
+        double kV = (kfHigh * tpsHigh - kfLow * tpsLow) / (tpsHigh - tpsLow);
+        double kS = (kfLow - kV) * tpsLow;
+        double targetTicksPerSec = (targetVelocity * TICKS_PER_REV) / 60.0;
+        double dynamicKF = kV + (kS / targetTicksPerSec);
+
+        shooter.setVelocityPIDFCoefficients(kP, kI, kD, dynamicKF);
     }
 
     @Override
@@ -85,8 +95,11 @@ public class PedroJoshTeleOp extends OpMode{
 
         follower.update();
 
-        shooterIncrement.update(gamepad2.right_trigger_pressed, gamepad2.left_trigger_pressed, gamepad2.x, gamepad2.b, gamepad2.dpad_right, gamepad2.dpad_left);
-        telemetry.addData("Shooter Vel", shooterIncrement.getVelocity());
+        double targetVelocity = 5000.0;
+
+        if (gamepad2.right_bumper) {
+            shooterIncrement.setVelocity(targetVelocity);
+        }
 
         if (gamepad2.left_bumper) {
             shooterIncrement.setVelocity(0.0);
