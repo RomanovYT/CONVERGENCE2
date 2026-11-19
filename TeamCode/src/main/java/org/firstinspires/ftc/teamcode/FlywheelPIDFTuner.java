@@ -19,7 +19,6 @@ public class FlywheelPIDFTuner extends LinearOpMode {
     public static double targetVelocity = 1000.0;
 
     public static double TICKS_PER_REV = 28.0;
-    public static double targetTicksPerSec = (targetVelocity * TICKS_PER_REV) / 60.0;
 
     @Override
     public void runOpMode() {
@@ -29,10 +28,18 @@ public class FlywheelPIDFTuner extends LinearOpMode {
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        double lastP = kP, lastI = kI, lastD = kD, lastF = kF;
+        shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
+
         waitForStart();
 
         while (opModeIsActive()) {
-            shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
+            if (kP != lastP || kI != lastI || kD != lastD || kF != lastF) {
+                shooter.setVelocityPIDFCoefficients(kP, kI, kD, kF);
+                lastP = kP; lastI = kI; lastD = kD; lastF = kF;
+            }
+
+            double targetTicksPerSec = (targetVelocity * TICKS_PER_REV) / 60.0;
             shooter.setVelocity(targetTicksPerSec);
 
             double currentVelocity = shooter.getVelocity();
