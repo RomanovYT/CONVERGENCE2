@@ -33,25 +33,30 @@ public class PedroJoshTeleOp extends OpMode{
     private IncrementMotor shooterIncrement;
     private static final double SERVO_POS_OUT = 0.325;
     private static final double SERVO_POS_IN = 0.85;
+
+    private static final double TICKS_PER_REV = 28.0;
+    private static final double SHOOTER_TARGET_RPM = 5000.0;
+    private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
+
+    private static final double SHOOTER_KP = 32.0;
+    private static final double SHOOTER_KI = 0.0;
+    private static final double SHOOTER_KD = 1.0;
+    private static final double TPS_LOW = 280.0;
+    private static final double KF_LOW = 20.83;
+    private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;
+    private static final double KF_HIGH = 12.68;
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
-
-
 
     @Override
     public void init() {
 
         follower = Constants.create(hardwareMap);
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        shooterIncrement = new IncrementMotor(shooter, 10, 6000, -6000);
+
         intake = hardwareMap.get(DcMotor.class, "intake");
-
-        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-
+        configureShooter();
 
         /* JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
         JustinTuckerIncrement = new IncrementServo(JustinTucker, 0.85, 1, -1, 0.01);
@@ -61,25 +66,22 @@ public class PedroJoshTeleOp extends OpMode{
          */
     }
 
+    private void configureShooter() {
+        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        double kV = (KF_HIGH * TPS_HIGH - KF_LOW * TPS_LOW) / (TPS_HIGH - TPS_LOW);
+        double kS = (KF_LOW - kV) * TPS_LOW;
+        double dynamicKF = kV + (kS / SHOOTER_TARGET_TPS);
+
+        shooter.setVelocityPIDFCoefficients(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, dynamicKF);
+    }
+
     @Override
     public void start() {
         follower.setPose(OpModeStorage.autonomousEndPose);
         follower.update();
-
-        double kP = 32.0;
-        double kI = 0.0;
-        double kD = 1.0;
-        double targetVelocity = 5000.0;
-        double TICKS_PER_REV = 28.0;
-
-        double tpsLow = 280.0, kfLow = 20.83;
-        double tpsHigh = 5000.0, kfHigh = 12.68;
-        double kV = (kfHigh * tpsHigh - kfLow * tpsLow) / (tpsHigh - tpsLow);
-        double kS = (kfLow - kV) * tpsLow;
-        double targetTicksPerSec = (targetVelocity * TICKS_PER_REV) / 60.0;
-        double dynamicKF = kV + (kS / targetTicksPerSec);
-
-        shooter.setVelocityPIDFCoefficients(kP, kI, kD, dynamicKF);
     }
 
     @Override
@@ -92,17 +94,12 @@ public class PedroJoshTeleOp extends OpMode{
                 -gamepad1.right_stick_x
         );
 
-
         follower.update();
 
-        double targetVelocity = 5000.0;
-
         if (gamepad2.right_bumper) {
-            shooterIncrement.setVelocity(targetVelocity);
-        }
-
-        if (gamepad2.left_bumper) {
-            shooterIncrement.setVelocity(0.0);
+            shooter.setVelocity(SHOOTER_TARGET_TPS);
+        } else if (gamepad2.left_bumper) {
+            shooter.setVelocity(0.0);
         }
 
         double intakePower = intakeLimiter.calculate(gamepad2.right_trigger - gamepad2.left_trigger);
