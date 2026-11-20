@@ -35,12 +35,12 @@ public class PedroJoshTeleOp extends OpMode{
     private static final double SERVO_POS_IN = 0.85;
 
     private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_TARGET_RPM = 5000.0;
+    private static final double SHOOTER_TARGET_RPM = 5710;
     private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
 
-    private static final double SHOOTER_KP = 32.0;
+    private static final double SHOOTER_KP = 36;
     private static final double SHOOTER_KI = 0.0;
-    private static final double SHOOTER_KD = 1.0;
+    private static final double SHOOTER_KD = 2.0;
     private static final double TPS_LOW = 280.0;
     private static final double KF_LOW = 20.83;
     private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;
