@@ -63,15 +63,15 @@ public class PedroJoshAutoBlueUp extends OpMode {
 
         public Command autoRoutine() {
             return sequential(
-                    follow(follower, path1()),
                     instant(() -> shooter.setVelocity(SHOOTER_TARGET_TPS)),
                     waitMs(1000),
                     instant(() -> intake.setPower(1.0)),
-                    waitMs(5000),
+                    waitMs(2000),
                     instant(() -> {
                         shooter.setVelocity(0);
                         intake.setPower(0.0);
                     }),
+                    follow(follower, path1()),
                     follow(follower, path2())
             );
         }
