@@ -28,7 +28,7 @@ public class PedroJoshAutoRedDown extends OpMode {
     private DcMotorEx shooter;
     private DcMotor intake;
     private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_TARGET_RPM = 5700;
+    private static final double SHOOTER_TARGET_RPM = 3900;
     private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
 
     private static final double SHOOTER_KP = 36;
@@ -57,7 +57,7 @@ public class PedroJoshAutoRedDown extends OpMode {
 
         public Command autoRoutine() {
             return sequential(
-                    waitMs(22000),
+                    waitMs(10000),
                     instant(() -> shooter.setVelocity(SHOOTER_TARGET_TPS)),
                     waitMs(1000),
                     instant(() -> intake.setPower(1.0)),
