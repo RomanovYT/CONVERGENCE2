@@ -30,7 +30,7 @@ public class PedroJoshAutoBlueUpTwoShot extends OpMode {
     private DcMotorEx shooter;
     private DcMotor intake;
     private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_TARGET_RPM = 5710;
+    private static final double SHOOTER_TARGET_RPM = 5700;
     private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
 
     private static final double SHOOTER_KP = 36;
@@ -45,23 +45,22 @@ public class PedroJoshAutoBlueUpTwoShot extends OpMode {
 
     public class AutoPaths {
 
-        private Follower follower;
-
         private final PoseFactory poseFactory = PoseFactory.degrees();
 
-        private final Pose start = poseFactory.of(84.6635, 132.4161, 90);
+        private final Pose start = poseFactory.of(84.6635, 132.4161, 270);
         private final Pose intakePath = poseFactory.of(132.0205, 132.3758, 0);
-        private final Pose intakeControl1 = poseFactory.of(103.2561, 121.7939, 0);
-        private final Pose intakeControl2 = poseFactory.of(129.6348, 135.0611, 0);
-        private final Pose intakeControl3 = poseFactory.of(106.4755, 132.2311, 0);
-        private final Pose intakeSegment1Start = poseFactory.of(132.0205, 132.3758, 270);
-        private final Pose intakeSegment1End = poseFactory.of(132.0205, 132.3758, 0);
-        private final Pose intakeSegment2Start = poseFactory.of(132.0205, 132.3758, 0);
-        private final Pose intakeSegment2End = poseFactory.of(132.0205, 132.3758, 0);
+        private final Pose intakePathControl1 = poseFactory.of(81.2392, 94.5843, 0);
+        private final Pose intakePathControl2 = poseFactory.of(129.6348, 135.0611, 0);
+        private final Pose intakePathControl3 = poseFactory.of(80.5122, 131.4003, 0);
+        private final Pose intakePathControl4 = poseFactory.of(116.1858, 131.9455, 0);
+        private final Pose intakePathSegment1Start = poseFactory.of(132.0205, 132.3758, 270);
+        private final Pose intakePathSegment1End = poseFactory.of(132.0205, 132.3758, 0);
+        private final Pose intakePathSegment2Start = poseFactory.of(132.0205, 132.3758, 0);
+        private final Pose intakePathSegment2End = poseFactory.of(132.0205, 132.3758, 0);
         private final Pose goToShoot = poseFactory.of(82.1657, 9.0753, 90);
         private final Pose goToShootControl1 = poseFactory.of(74.8003, 128.6482, 0);
         private final Pose goToShootControl2 = poseFactory.of(79.0063, 136.4891, 0);
-        private final Pose goToShootControl3 = poseFactory.of(87.8339, 83.4201, 0);
+        private final Pose goToShootControl3 = poseFactory.of(78.2794, 83.2124, 0);
         private final Pose goToShootSegment1Start = poseFactory.of(82.1657, 9.0753, 0);
         private final Pose goToShootSegment1End = poseFactory.of(82.1657, 9.0753, 90);
         private final Pose goToShootSegment2Start = poseFactory.of(82.1657, 9.0753, 90);
@@ -71,7 +70,7 @@ public class PedroJoshAutoBlueUpTwoShot extends OpMode {
         private final Pose parkControl1 = poseFactory.of(76.6696, 34.1417, 0);
 
         public Path intakePath() {
-            return Paths.curve(start, intakeControl1, intakeControl2, intakeControl3, intakePath).heading(Interpolator.piecewise().until(0.644, Interpolator.linear(intakeSegment1Start, intakeSegment1End)).until(1, Interpolator.linear(intakeSegment2Start, intakeSegment2End)));
+            return Paths.curve(start, intakePathControl1, intakePathControl2, intakePathControl3, intakePathControl4, intakePath).heading(Interpolator.piecewise().until(0.644, Interpolator.linear(intakePathSegment1Start, intakePathSegment1End)).until(1, Interpolator.linear(intakePathSegment2Start, intakePathSegment2End))).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
         }
 
         public Path goToShoot() {
@@ -92,7 +91,9 @@ public class PedroJoshAutoBlueUpTwoShot extends OpMode {
                     instant(() -> {
                         shooter.setVelocity(0);
                     }),
+                    waitMs(500),
                     follow(follower, intakePath()),
+                    waitMs(5000),
                     instant(() -> intake.setPower(0.0)),
                     follow(follower, goToShoot()),
                     instant(() -> shooter.setVelocity(SHOOTER_TARGET_TPS)),
