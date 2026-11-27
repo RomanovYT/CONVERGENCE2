@@ -46,6 +46,8 @@ public class PedroJoshTeleOp extends OpMode{
     private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;
     private static final double KF_HIGH = 12.68;
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
+    private TurretSub turret = new TurretSub();
+    private ElementQueueSub elementQueue = new ElementQueueSub();
 
     @Override
     public void init() {
@@ -57,6 +59,9 @@ public class PedroJoshTeleOp extends OpMode{
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         configureShooter();
+
+        turret.init(hardwareMap);
+        elementQueue.init(hardwareMap);
 
         /* JustinTucker = hardwareMap.get(Servo.class, "Justin Tucker");
         JustinTuckerIncrement = new IncrementServo(JustinTucker, 0.85, 1, -1, 0.01);
@@ -96,17 +101,46 @@ public class PedroJoshTeleOp extends OpMode{
 
         follower.update();
 
-        if (gamepad2.right_bumper) {
-            shooter.setVelocity(SHOOTER_TARGET_TPS);
-        } else if (gamepad2.left_bumper) {
-            shooter.setVelocity(0.0);
-        }
-
         double intakePower = intakeLimiter.calculate(gamepad2.right_trigger - gamepad2.left_trigger);
         if (Math.abs(intakePower) < 0.05) {
             intakePower = 0.0;
         }
         intake.setPower(intakePower);
+
+        turret.update(gamepad2.x, gamepad2.right_stick_x);
+        elementQueue.update();
+
+        if (turret.hasTarget()) {
+            telemetry.addData("Limelight", "Target Locked | tx: $.2f", turret.getTargetTx());
+        } else {
+            telemetry.addData("Limelight", "Searching...");
+        }
+        telemetry.addData("TurretPosition", turret.getCurrentPosition());
+        telemetry.update();
+
+        double distance = turret.getDistance();
+        double targetRPM = SHOOTER_TARGET_RPM;
+
+        if (distance > 0 ) {
+            ShooterSettings settings = elementQueue.isPollenNext();
+                    ? ShooterSettings.getPollenSettings(distance);
+                    : ShooterSettings.getNectarSettings(distance);
+            targetRPM = settings.rpm;
+        }
+
+        double targetTPS = (targetRPM * TICKS_PER_REV) / 60.0;
+
+        if (gamepad2.right_bumper) {
+            shooter.setVelocity(targetTPS);
+        } else if (gamepad2.left_bumper) {
+            shooter.setVelocity(0.0);
+        }
+
+        telemetry.addData("Queue Debug", elementQueue.getDebugString());
+        telemetry.addData("Target Distance (in)", "%.1f", distance);
+        telemetry.addData("Next Piece", isPollenNext ? "Pollen" : "Nectar");
+        telemetry.addData("Target Shooter RPM", "%.0f", targetRPM);
+        telemetry.update();
 
         /* if (gamepad1.x) {
             JustinTucker.setPosition(SERVO_POS_OUT);
