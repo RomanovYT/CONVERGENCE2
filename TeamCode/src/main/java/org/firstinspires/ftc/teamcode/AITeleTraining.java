@@ -45,6 +45,10 @@ public class AITeleTraining extends OpMode {
     private Thread convergenceThread;
     private DataLogger dataLogger;
 
+    private static boolean RECORDING_ENABLED = true;
+
+    private static final String FRAME_DIR = "/sdcard/FIRST/java/src/captured_frames/";
+
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
