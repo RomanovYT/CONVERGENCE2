@@ -25,6 +25,7 @@ public class ElementQueueSub {
 
     private boolean wasElementAtIntake = false;
     private boolean wasBeamBroken = false;
+    private int beamPassCount = 0;
 
     private static final double INTAKE_DETECT_DISTANCE_CM = 6.0;
     private static final float YELLOW_HUE_MIN = 35.0f;
@@ -55,6 +56,7 @@ public class ElementQueueSub {
         boolean isBeamBroken = beamBreak.getState();
 
         if (wasBeamBroken && !isBeamBroken) {
+            beamPassCount++;
             if (!elementQueue.isEmpty()) {
                 elementQueue.poll();
             }
@@ -98,6 +100,11 @@ public class ElementQueueSub {
 
     public boolean isPollenNext() {
         return getNextElement() == ElementType.POLLEN;
+    }
+
+    /** Total beam events (an element leaving the chamber) since init. Counts even when the queue is empty, e.g. preloads. */
+    public int getBeamPassCount() {
+        return beamPassCount;
     }
 
     public int getQueueSize() {

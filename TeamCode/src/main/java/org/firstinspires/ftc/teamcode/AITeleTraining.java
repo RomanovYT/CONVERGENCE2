@@ -6,14 +6,15 @@ import com.pedropathing.follower.Follower;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.vision.VisionPortal;
 
 import org.firstinspires.ftc.teamcode.AI.CONVERGENCERunnable;
 import org.firstinspires.ftc.teamcode.AI.DataLogger;
 import org.firstinspires.ftc.teamcode.AI.FrameGrabberProcessor;
+import org.firstinspires.ftc.teamcode.AI.RobotSnapshot;
 import org.firstinspires.ftc.teamcode.AI.StateVectorizer;
 import org.firstinspires.ftc.teamcode.AI.Tensor;
 
@@ -21,20 +22,9 @@ import org.firstinspires.ftc.teamcode.AI.Tensor;
 public class AITeleTraining extends OpMode {
     private Follower follower;
     private Servo JustinTucker = null;
-    private DcMotorEx shooter;
+    private final ShooterSub shooter = new ShooterSub();
     private DcMotor intake;
 
-    private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_TARGET_RPM = 3900.0;
-    private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
-
-    private static final double SHOOTER_KP = 36;
-    private static final double SHOOTER_KI = 0.0;
-    private static final double SHOOTER_KD = 2.0;
-    private static final double TPS_LOW = 280.0;
-    private static final double KF_LOW = 20.83;
-    private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;
-    private static final double KF_HIGH = 12.68;
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
     private TurretSub turret = new TurretSub();
     private ElementQueueSub elementQueue = new ElementQueueSub();
@@ -44,6 +34,9 @@ public class AITeleTraining extends OpMode {
     private CONVERGENCERunnable convergenceRunnable;
     private Thread convergenceThread;
     private DataLogger dataLogger;
+    private AIWeights.Status weights;
+    private final AIInputs aiInputs = new AIInputs();
+    private final ElapsedTime periodTimer = new ElapsedTime();
 
     private static boolean RECORDING_ENABLED = true;
 
@@ -57,7 +50,7 @@ public class AITeleTraining extends OpMode {
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        configureShooter();
+        shooter.init(hardwareMap);
 
         turret.init(hardwareMap);
         elementQueue.init(hardwareMap);
@@ -69,26 +62,21 @@ public class AITeleTraining extends OpMode {
                 .build();
 
         convergenceRunnable = new CONVERGENCERunnable(frameGrabber);
+        weights = AIWeights.loadInto(convergenceRunnable);   // the logged target features come from the vision net
         convergenceThread = new Thread(convergenceRunnable);
 
         dataLogger = new DataLogger();
         dataLogger.startLogging("convergence_tele_training");
     }
 
-    private void configureShooter() {
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
-        double kV = (KF_HIGH * TPS_HIGH - KF_LOW * TPS_LOW) / (TPS_HIGH - TPS_LOW);
-        double kS = (KF_LOW - kV) * TPS_LOW;
-        double dynamicKF = kV + (kS / SHOOTER_TARGET_TPS);
-
-        shooter.setVelocityPIDFCoefficients(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, dynamicKF);
-    }
 
     @Override
     public void start() {
+        // Same field-frame starting pose as PedroJoshTeleOp, so recorded poses match autonomous.
+        follower.setPose(OpModeStorage.autonomousEndPose);
+        follower.update();
+        periodTimer.reset();
+        dataLogger.logMarker("opmode_start");
         convergenceThread.start();
     }
 
@@ -116,25 +104,17 @@ public class AITeleTraining extends OpMode {
         turret.update(gamepad2.x, gamepad2.right_stick_x);
         elementQueue.update();
 
-        double currentX = follower.pose().x();
-        double currentY = follower.pose().y();
-        double currentHeading = Math.toDegrees(follower.pose().heading());
-        boolean isIntakeFull = elementQueue.isPollenNext();
-
-        convergenceRunnable.updateRobotSensors(
-                currentX, currentY, currentHeading,
-                isIntakeFull, getRuntime()
-        );
+        RobotSnapshot snapshot = aiInputs.read(
+                follower, elementQueue,
+                AIInputs.timeRemaining(AIInputs.TELEOP_PERIOD_SECONDS, periodTimer.seconds()));
+        convergenceRunnable.updateRobotSensors(snapshot);
 
         Tensor stateTensor = StateVectorizer.buildStateTensor(
-                currentX, currentY, currentHeading,
-                convergenceRunnable.getLatestState().visionDetections,
-                isIntakeFull, getRuntime()
-        );
+                snapshot, convergenceRunnable.getLatestState().visionDetections);
         dataLogger.logStep(stateTensor, driveInput, strafeInput, turnInput, intakePower);
 
         double distance = turret.getDistance();
-        double targetRPM = SHOOTER_TARGET_RPM;
+        double targetRPM = ShooterSub.DEFAULT_TARGET_RPM;
 
         boolean isPollen = elementQueue.isPollenNext();
         if (distance > 0) {
@@ -144,18 +124,18 @@ public class AITeleTraining extends OpMode {
             targetRPM = settings.rpm;
         }
 
-        double targetTPS = (targetRPM * TICKS_PER_REV) / 60.0;
 
         if (gamepad2.right_bumper) {
-            shooter.setVelocity(targetTPS);
+            shooter.setRpm(targetRPM);
         } else if (gamepad2.left_bumper) {
-            shooter.setVelocity(0.0);
+            shooter.stop();
         }
 
         telemetry.addData("AI Training Status", "Recording Expert Driver Data...");
         telemetry.addData("Queue Debug", elementQueue.getDebugString());
         telemetry.addData("Target Distance (in)", "%.1f", distance);
         telemetry.addData("Next Piece", isPollen ? "Pollen" : "Nectar");
+        telemetry.addData("Weights", weights.allLoaded() ? "loaded" : weights.summary());
         telemetry.addData("Target Shooter RPM", "%.0f", targetRPM);
         telemetry.update();
     }

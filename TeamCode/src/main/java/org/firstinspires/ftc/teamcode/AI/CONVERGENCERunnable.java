@@ -1,5 +1,4 @@
 package org.firstinspires.ftc.teamcode.AI;
-import android.graphics.Bitmap;
 import java.util.ArrayList;
 import java.util.List;
 public class CONVERGENCERunnable implements Runnable {
@@ -9,42 +8,43 @@ public class CONVERGENCERunnable implements Runnable {
     private volatile CurrentGameState latestState = CurrentGameState.empty();
     private volatile boolean isRunning = true;
     private volatile List<GridParser.DetectedObject> latestDetections = new ArrayList<>();
-    private volatile double currentRobotX = 0.0;
-    private volatile double currentRobotY = 0.0;
-    private volatile double currentRobotHeading = 0.0;
-    private volatile boolean isIntakeFull = false;
-    private volatile double matchTimeRemaining = 30.0;
+    // One reference, swapped atomically, so the AI thread never sees a half-updated state.
+    private volatile RobotSnapshot robot = RobotSnapshot.empty();
     public CONVERGENCERunnable(FrameGrabberProcessor frameGrabber) {
         this.visionNetwork = new NeuralNetwork();
         this.frameGrabber = frameGrabber;
         this.decisionNetwork = new DecisionNetwork();
     }
-    public void updateRobotSensors(double x, double y, double heading, boolean intake, double time) {
-        this.currentRobotX = x;
-        this.currentRobotY = y;
-        this.currentRobotHeading = heading;
-        this.isIntakeFull = intake;
-        this.matchTimeRemaining = time;
+    /** Load trained vision weights. Call before the thread starts. Throws (network unchanged) if the file is bad. */
+    public void loadVisionWeights(java.io.File file) throws java.io.IOException {
+        visionNetwork.loadWeights(file);
+    }
+
+    /** Load trained decision weights. Call before the thread starts. Throws (network unchanged) if the file is bad. */
+    public void loadDecisionWeights(java.io.File file) throws java.io.IOException {
+        decisionNetwork.loadWeights(file);
+    }
+
+    public void updateRobotSensors(RobotSnapshot snapshot) {
+        this.robot = snapshot;
     }
     @Override
     public void run() {
         while (isRunning && !Thread.currentThread().isInterrupted()) {
-            Bitmap currentFrame = frameGrabber.getLatestFrame();
-            if (currentFrame != null) {
-                Tensor imageTensor = AndroidTensorLoader.bitmapToTensor(currentFrame);
+            Tensor imageTensor = frameGrabber.getLatestTensor();
+            if (imageTensor != null) {
                 Tensor visionOutput = visionNetwork.forward(imageTensor);
                 List<GridParser.DetectedObject> detections = GridParser.parseGridOutput(visionOutput, 0.75);
-                Tensor stateVector = StateVectorizer.buildStateTensor(
-                        currentRobotX, currentRobotY, currentRobotHeading,
-                        detections, isIntakeFull, matchTimeRemaining
-                );
+                Tensor stateVector = StateVectorizer.buildStateTensor(robot, detections);
                 Tensor actions = decisionNetwork.forward(stateVector);
+                StrategicDecision decision = DecisionNetwork.toDecision(actions);
                 latestState = new CurrentGameState(
                         detections,
                         actions.get(0, 0, 0),
                         actions.get(1, 0, 0),
                         actions.get(2, 0, 0),
-                        actions.get(3, 0, 0)
+                        actions.get(3, 0, 0),
+                        decision
                 );
                 try {
                     Thread.sleep(5);

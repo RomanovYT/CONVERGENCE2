@@ -16,6 +16,58 @@ public class ConvLayer {
             this.biases[i] = 0.0;
         }
     }
+    public int getNumFilters() {
+        return numFilters;
+    }
+
+    public int getFilterSize() {
+        return filterSize;
+    }
+
+    public int getInChannels() {
+        return filters[0].getChannels();
+    }
+
+    /** Weights as [filter][inChannel][row][col], row-major (same as a PyTorch Conv2d.weight). */
+    public double[] getWeights() {
+        int inChannels = getInChannels();
+        double[] out = new double[numFilters * inChannels * filterSize * filterSize];
+        int index = 0;
+        for (int f = 0; f < numFilters; f++) {
+            for (int c = 0; c < inChannels; c++) {
+                for (int fy = 0; fy < filterSize; fy++) {
+                    for (int fx = 0; fx < filterSize; fx++) {
+                        out[index++] = filters[f].get(fy, fx, c);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    public double[] getBiases() {
+        return biases.clone();
+    }
+
+    /** Replaces all parameters. weights is [filter][inChannel][row][col] row-major. */
+    public void setParameters(double[] newWeights, double[] newBiases) {
+        int inChannels = getInChannels();
+        if (newWeights.length != numFilters * inChannels * filterSize * filterSize || newBiases.length != numFilters) {
+            throw new IllegalArgumentException("parameter sizes do not match this layer");
+        }
+        int index = 0;
+        for (int f = 0; f < numFilters; f++) {
+            for (int c = 0; c < inChannels; c++) {
+                for (int fy = 0; fy < filterSize; fy++) {
+                    for (int fx = 0; fx < filterSize; fx++) {
+                        filters[f].set(fy, fx, c, newWeights[index++]);
+                    }
+                }
+            }
+            biases[f] = newBiases[f];
+        }
+    }
+
     public Tensor forward(Tensor input) {
         int inHeight = input.getHeight();
         int inWidth = input.getWidth();

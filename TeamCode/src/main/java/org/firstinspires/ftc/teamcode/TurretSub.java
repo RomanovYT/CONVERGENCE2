@@ -61,13 +61,27 @@ public class TurretSub {
 
     public double getDistance() {
         LLResult result = limelight.getLatestResult();
-        if (result != null & result.isValid()) {
+        if (result != null && result.isValid()) {
             List<FiducialResult> fiducials = result.getFiducialResults();
             if (!fiducials.isEmpty()) {
                 Pose3D camPose = fiducials.get(0).getCameraPoseTargetSpace();
                 double x = camPose.getPosition().x;
                 double z = camPose.getPosition().z;
                 return Math.hypot(x, z) * 39.3701;
+            }
+        }
+        return -1.0;
+    }
+
+    /** Straight-line (horizontal) range in inches from the camera to one specific AprilTag, or -1 if it isn't in view. */
+    public double getRangeToTag(int tagId) {
+        LLResult result = limelight.getLatestResult();
+        if (result != null && result.isValid()) {
+            for (FiducialResult fiducial : result.getFiducialResults()) {
+                if (fiducial.getFiducialId() == tagId) {
+                    Pose3D camPose = fiducial.getCameraPoseTargetSpace();
+                    return Math.hypot(camPose.getPosition().x, camPose.getPosition().z) * 39.3701;
+                }
             }
         }
         return -1.0;

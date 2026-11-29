@@ -17,7 +17,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name="PedroJoshTeleOp")
@@ -26,7 +25,7 @@ public class PedroJoshTeleOp extends OpMode{
     private Follower follower;
     private boolean lastStart = false;
     private Servo JustinTucker = null;
-    private DcMotorEx shooter;
+    private final ShooterSub shooter = new ShooterSub();
     private DcMotor intake;
 
     private IncrementServo JustinTuckerIncrement;
@@ -34,17 +33,6 @@ public class PedroJoshTeleOp extends OpMode{
     private static final double SERVO_POS_OUT = 0.325;
     private static final double SERVO_POS_IN = 0.85;
 
-    private static final double TICKS_PER_REV = 28.0;
-    private static final double SHOOTER_TARGET_RPM = 3900.0;
-    private static final double SHOOTER_TARGET_TPS = (SHOOTER_TARGET_RPM * TICKS_PER_REV) / 60.0;
-
-    private static final double SHOOTER_KP = 36;
-    private static final double SHOOTER_KI = 0.0;
-    private static final double SHOOTER_KD = 2.0;
-    private static final double TPS_LOW = 280.0;
-    private static final double KF_LOW = 20.83;
-    private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;
-    private static final double KF_HIGH = 12.68;
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
     private TurretSub turret = new TurretSub();
     private ElementQueueSub elementQueue = new ElementQueueSub();
@@ -58,7 +46,7 @@ public class PedroJoshTeleOp extends OpMode{
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        configureShooter();
+        shooter.init(hardwareMap);
 
         turret.init(hardwareMap);
         elementQueue.init(hardwareMap);
@@ -71,17 +59,6 @@ public class PedroJoshTeleOp extends OpMode{
          */
     }
 
-    private void configureShooter() {
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
-        double kV = (KF_HIGH * TPS_HIGH - KF_LOW * TPS_LOW) / (TPS_HIGH - TPS_LOW);
-        double kS = (KF_LOW - kV) * TPS_LOW;
-        double dynamicKF = kV + (kS / SHOOTER_TARGET_TPS);
-
-        shooter.setVelocityPIDFCoefficients(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, dynamicKF);
-    }
 
     @Override
     public void start() {
@@ -111,7 +88,7 @@ public class PedroJoshTeleOp extends OpMode{
         elementQueue.update();
 
         if (turret.hasTarget()) {
-            telemetry.addData("Limelight", "Target Locked | tx: $.2f", turret.getTargetTx());
+            telemetry.addData("Limelight", "Target Locked | tx: %.2f", turret.getTargetTx());
         } else {
             telemetry.addData("Limelight", "Searching...");
         }
@@ -119,21 +96,21 @@ public class PedroJoshTeleOp extends OpMode{
         telemetry.update();
 
         double distance = turret.getDistance();
-        double targetRPM = SHOOTER_TARGET_RPM;
+        double targetRPM = ShooterSub.DEFAULT_TARGET_RPM;
+        boolean isPollenNext = elementQueue.isPollenNext();
 
         if (distance > 0 ) {
-            ShooterSettings settings = elementQueue.isPollenNext();
-                    ? ShooterSettings.getPollenSettings(distance);
+            ShooterSettings settings = isPollenNext
+                    ? ShooterSettings.getPollenSettings(distance)
                     : ShooterSettings.getNectarSettings(distance);
             targetRPM = settings.rpm;
         }
 
-        double targetTPS = (targetRPM * TICKS_PER_REV) / 60.0;
 
         if (gamepad2.right_bumper) {
-            shooter.setVelocity(targetTPS);
+            shooter.setRpm(targetRPM);
         } else if (gamepad2.left_bumper) {
-            shooter.setVelocity(0.0);
+            shooter.stop();
         }
 
         telemetry.addData("Queue Debug", elementQueue.getDebugString());
