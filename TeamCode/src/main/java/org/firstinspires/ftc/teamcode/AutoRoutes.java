@@ -113,6 +113,13 @@ public final class AutoRoutes {
         return sequential(steps.toArray(new Command[0]));
     }
 
+    public static Command volley(AutoContext ctx) {
+        List<Command> steps = new ArrayList<>();
+        addSpinUpAndFeed(steps, ctx);
+        addStopShooterAndIntake(steps, ctx);
+        return finish(steps);
+    }
+
     // ---- Blue Down -------------------------------------------------------------------------
 
     private static final class BlueDown {

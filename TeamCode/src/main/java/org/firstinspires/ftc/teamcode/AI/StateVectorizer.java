@@ -69,7 +69,7 @@ public class StateVectorizer {
      * Up to MAX_TARGETS detections, most confident first (so slot 1 is the same "best target"
      * the single-target version used). Class 2 is excluded, as before.
      */
-    static List<GridParser.DetectedObject> getTopTargets(List<GridParser.DetectedObject> detections) {
+    public static List<GridParser.DetectedObject> getTopTargets(List<GridParser.DetectedObject> detections) {
         List<GridParser.DetectedObject> eligible = new ArrayList<>();
         if (detections != null) {
             for (GridParser.DetectedObject obj : detections) {
