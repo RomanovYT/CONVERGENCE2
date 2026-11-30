@@ -45,9 +45,19 @@ public class AITele extends LinearOpMode {
         AIWeights.Status weights = AIWeights.loadInto(convergenceRunnable);
         convergenceThread = new Thread(convergenceRunnable);
 
-        waitForStart();
+        AllianceStartSelector selector = AllianceStartSelector.forTeleOp();
+        while (!isStarted() && !isStopRequested()) {
+            selector.update(gamepad1);
+            selector.addTelemetry(telemetry);
+            telemetry.addData("Weights", weights.summary());
+            telemetry.update();
+        }
+        if (isStopRequested()) {
+            visionPortal.close();
+            return;
+        }
 
-        follower.setPose(OpModeStorage.autonomousEndPose);
+        follower.setPose(selector.getStartPose());
         follower.update();
         periodTimer.reset();
 
@@ -60,7 +70,8 @@ public class AITele extends LinearOpMode {
             }
             RobotSnapshot snapshot = aiInputs.read(
                     follower, sensorsOk ? elementQueue : null,
-                    AIInputs.timeRemaining(AIInputs.TELEOP_PERIOD_SECONDS, periodTimer.seconds()));
+                    AIInputs.timeRemaining(AIInputs.TELEOP_PERIOD_SECONDS, periodTimer.seconds()),
+                    selector.getAlliance());
             convergenceRunnable.updateRobotSensors(snapshot);
 
             CurrentGameState state = convergenceRunnable.getLatestState();
@@ -71,7 +82,8 @@ public class AITele extends LinearOpMode {
                     sensorsOk ? String.format("%.0f%% full", snapshot.intakeFill * 100) : "NO SENSORS (reporting empty)");
             telemetry.addData("Weights", weights.allLoaded() ? "loaded" : weights.summary());
             telemetry.addData("AI Has Target", state.hasValidTarget);
-            telemetry.addData("AI Drive Power", "%.2f", state.drivePower);
+            telemetry.addData("AI decision", "%s (%.0f%%)   fire %.0f%%",
+                    state.decision.action, state.decision.confidence() * 100, state.decision.fireProbability * 100);
             telemetry.update();
         }
 

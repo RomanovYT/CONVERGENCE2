@@ -25,8 +25,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Supervised test of the strategic AI: the decision network chooses where to go and when to
  * fire, and PedroPathing does the driving (StrategyExecutor). The AI never touches the sticks.
  *
- * Init (gamepad1): D-pad left = Blue, D-pad right = Red. The robot's start pose is that
- * alliance's SHOOT_A spot (see Zones), so place the robot there.
+ * Init (gamepad1): D-pad left/right = Blue/Red, D-pad up/down = start position (see
+ * AllianceStartSelector). Place the robot at the pose shown.
  * Run: gamepad1 B = kill switch (holds position and stops the shooter/intake).
  */
 @Autonomous(name = "AI Auto Test")
@@ -44,8 +44,10 @@ public class AIAutoTest extends OpMode {
     private CONVERGENCERunnable convergenceRunnable;
     private Thread convergenceThread;
 
+    private final AllianceStartSelector selector = new AllianceStartSelector(
+            AutoRoutes.Alliance.RED, AllianceStartSelector.StartOption.SHOOT_A);
     private AutoRoutes.Alliance alliance = AutoRoutes.Alliance.RED;
-    private AutoRoutes.Alliance appliedAlliance = null;
+    private com.pedropathing.math.Pose appliedStart = null;
     private AutoAim aim;
     private Relocalizer relocalizer;
     private SensorWaits waits;
@@ -100,21 +102,14 @@ public class AIAutoTest extends OpMode {
         // Pace limit and kill switch. The action timer is unused: paths legitimately take a while.
         safety = new AISafetyGuard(MAX_RUN_SECONDS, MAX_RUN_SECONDS, 1.0, 1.0, 1.0, 1.0);
 
-        applyAlliance();
+        applyStart();
     }
 
     @Override
     public void init_loop() {
-        if (gamepad1.dpad_left) {
-            alliance = AutoRoutes.Alliance.BLUE;
-        } else if (gamepad1.dpad_right) {
-            alliance = AutoRoutes.Alliance.RED;
-        }
-        applyAlliance();
-
-        telemetry.addData("Alliance", alliance + "   (D-pad left = Blue, right = Red)");
-        telemetry.addData("Place robot at", "x=%.1f  y=%.1f  heading=%.0f deg",
-                follower.pose().x(), follower.pose().y(), Math.toDegrees(follower.pose().heading()));
+        selector.update(gamepad1);
+        applyStart();
+        selector.addTelemetry(telemetry);
         telemetry.addData("Weights", weights.summary());
         telemetry.addData("Driving", (weights.allLoaded() || !REQUIRE_WEIGHTS_TO_DRIVE)
                 ? "enabled" : "DISABLED until both weight files load");
@@ -123,6 +118,7 @@ public class AIAutoTest extends OpMode {
 
     @Override
     public void start() {
+        alliance = selector.getAlliance();
         aim = new AutoAim(turretOk ? turret : null, shooter, sensorsOk ? elementQueue : null);
         waits = new SensorWaits(shooter, sensorsOk ? elementQueue : null, aim::isAimedOrBlind);
         relocalizer = new Relocalizer(alliance, follower, turretOk ? turret::getRangeToTag : null, aim::isAimed);
@@ -144,7 +140,7 @@ public class AIAutoTest extends OpMode {
         aim.update();
 
         double timeRemaining = AIInputs.timeRemaining(AIInputs.AUTO_PERIOD_SECONDS, periodTimer.seconds());
-        RobotSnapshot snapshot = aiInputs.read(follower, sensorsOk ? elementQueue : null, timeRemaining);
+        RobotSnapshot snapshot = aiInputs.read(follower, sensorsOk ? elementQueue : null, timeRemaining, alliance);
         convergenceRunnable.updateRobotSensors(snapshot);
         CurrentGameState aiState = convergenceRunnable.getLatestState();
         StrategicDecision decision = aiState.decision;
@@ -212,14 +208,16 @@ public class AIAutoTest extends OpMode {
             visionPortal.close();
         }
         OpModeStorage.autonomousEndPose = follower.pose();
+        OpModeStorage.alliance = alliance;
     }
 
-    // Moves the follower to the selected alliance's start spot whenever the alliance changes.
-    private void applyAlliance() {
-        if (alliance != appliedAlliance) {
-            follower.setPose(Zones.get(alliance, Zones.Zone.SHOOT_A));
+    // Moves the follower to the selected start pose whenever the selection changes.
+    private void applyStart() {
+        com.pedropathing.math.Pose start = selector.getStartPose();
+        if (start != appliedStart) {
+            follower.setPose(start);
             follower.update();
-            appliedAlliance = alliance;
+            appliedStart = start;
         }
     }
 }

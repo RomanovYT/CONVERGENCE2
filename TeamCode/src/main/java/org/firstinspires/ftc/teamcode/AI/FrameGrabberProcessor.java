@@ -12,22 +12,96 @@ import org.opencv.imgproc.Imgproc;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.function.LongSupplier;
 
 public class FrameGrabberProcessor implements VisionProcessor {
+    public static final String DEFAULT_CAPTURE_DIR = "/sdcard/FIRST/java/src/captured_frames/";
+    public static final long DEFAULT_CAPTURE_INTERVAL_MS = 250;
+    public static final int DEFAULT_MAX_FRAMES_PER_SESSION = 3000;
+
     // Each frame is converted to a brand-new Tensor on the camera thread and published through
     // this volatile reference. A published Tensor is never modified or recycled afterwards, so
     // the AI thread can keep reading the one it grabbed while the next frame is being built.
     private volatile Tensor latestTensor = null;
+
+    // ---- frame capture (for building a vision training set) ----
+    // Frames are saved as lossless PNGs of exactly what the network sees (INPUT_SIZE x INPUT_SIZE),
+    // into a new folder <captureDir>/<yyyyMMdd_HHmmss>/ each time recording is switched on.
     private volatile boolean isRecording = false;
-    private long frameCounter = 0;
+    private volatile boolean newSessionNeeded = true;
+    private volatile boolean singleShotRequested = false;
+    private volatile long captureIntervalMs = DEFAULT_CAPTURE_INTERVAL_MS;
+    private volatile int maxFramesPerSession = DEFAULT_MAX_FRAMES_PER_SESSION;
+    private volatile int savedCount = 0;
+    private volatile String sessionName = "";
+    private File captureDir = new File(DEFAULT_CAPTURE_DIR);
+    private LongSupplier clockMs = System::currentTimeMillis;
+    private File sessionDir;
+    private long lastSaveMs = Long.MIN_VALUE / 2;
 
     private final int targetWidth = NeuralNetwork.INPUT_SIZE;
     private final int targetHeight = NeuralNetwork.INPUT_SIZE;
     private Mat resizedMat;
     private byte[] pixelBuffer;
 
+    /** Switching recording on starts a new session folder and resets the count. */
     public void setRecording(boolean recording) {
+        if (recording && !this.isRecording) {
+            newSessionNeeded = true;
+        }
         this.isRecording = recording;
+    }
+
+    public boolean isRecording() {
+        return isRecording;
+    }
+
+    /** Saves the next frame regardless of the interval, even if recording is off. */
+    public void captureOneFrame() {
+        singleShotRequested = true;
+    }
+
+    public void setCaptureIntervalMs(long intervalMs) {
+        this.captureIntervalMs = Math.max(0, intervalMs);
+    }
+
+    public long getCaptureIntervalMs() {
+        return captureIntervalMs;
+    }
+
+    public void setMaxFramesPerSession(int max) {
+        this.maxFramesPerSession = max;
+    }
+
+    public int getMaxFramesPerSession() {
+        return maxFramesPerSession;
+    }
+
+    /** Frames saved in the current session. */
+    public int getSavedCount() {
+        return savedCount;
+    }
+
+    /** Name of the current session folder, or "" if nothing has been saved yet. */
+    public String getSessionName() {
+        return sessionName;
+    }
+
+    /** True once the session hit its frame limit (recording switches itself off). */
+    public boolean isSessionFull() {
+        return savedCount >= maxFramesPerSession;
+    }
+
+    public void setCaptureDirectory(File dir) {
+        this.captureDir = dir;
+        this.newSessionNeeded = true;
+    }
+
+    public void setClock(LongSupplier clockMs) {
+        this.clockMs = clockMs;
     }
 
     @Override
@@ -66,35 +140,69 @@ public class FrameGrabberProcessor implements VisionProcessor {
         }
         latestTensor = tensor;
 
-        if (isRecording) {
-            saveFrameToDisk();
-        }
+        maybeSaveFrame();
 
         return null;
     }
 
-    // The Bitmap used for saving is local to this call and never shared with another thread,
-    // so it is safe to recycle it here.
-    private void saveFrameToDisk() {
+    private void maybeSaveFrame() {
+        boolean single = singleShotRequested;
+        boolean periodic = false;
+        if (isRecording) {
+            if (savedCount >= maxFramesPerSession && !newSessionNeeded) {
+                isRecording = false;   // session full: stop instead of filling the storage
+            } else {
+                periodic = clockMs.getAsLong() - lastSaveMs >= captureIntervalMs;
+            }
+        }
+        if (!single && !periodic) {
+            return;
+        }
+        singleShotRequested = false;
+        if (saveFrameToDisk()) {
+            lastSaveMs = clockMs.getAsLong();
+        }
+    }
+
+    // The Bitmap is local to this call and never shared with another thread, so it is safe to
+    // recycle it here.
+    private boolean saveFrameToDisk() {
+        if (newSessionNeeded || sessionDir == null) {
+            startSession();
+        }
+        if (!sessionDir.isDirectory() && !sessionDir.mkdirs()) {
+            isRecording = false;   // can't create the folder: stop instead of retrying every frame
+            return false;
+        }
         Bitmap bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888);
         try {
             Utils.matToBitmap(resizedMat, bitmap);
-
-            File dir = new File("/sdcard/FIRST/java/src/captured_frames/");
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
-
-            File file = new File(dir, "frame_" + System.currentTimeMillis() + "_" + (frameCounter++) + ".jpg");
+            File file = new File(sessionDir, String.format(Locale.US, "frame_%06d.png", savedCount + 1));
             try (FileOutputStream fos = new FileOutputStream(file)) {
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 80, fos);
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
                 fos.flush();
             }
+            savedCount++;
+            return true;
         } catch (IOException e) {
             e.printStackTrace();
+            isRecording = false;   // don't retry (and print) on every frame
+            return false;
         } finally {
             bitmap.recycle();
         }
+    }
+
+    private void startSession() {
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(clockMs.getAsLong()));
+        File candidate = new File(captureDir, stamp);
+        for (int n = 2; candidate.exists(); n++) {
+            candidate = new File(captureDir, stamp + "_" + n);
+        }
+        sessionDir = candidate;
+        sessionName = candidate.getName();
+        savedCount = 0;
+        newSessionNeeded = false;
     }
 
     @Override

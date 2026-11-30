@@ -150,6 +150,7 @@ public class PedroJoshAuto extends OpMode {
     @Override
     public void stop() {
         OpModeStorage.autonomousEndPose = follower.pose();
+        OpModeStorage.alliance = alliance;
     }
 
     // With the robot placed at the start pose, compares the Limelight's measured range to the

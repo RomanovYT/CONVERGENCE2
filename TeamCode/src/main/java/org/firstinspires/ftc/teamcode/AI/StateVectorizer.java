@@ -29,6 +29,7 @@ public class StateVectorizer {
         }
         names.add("intake_fill");
         names.add("time_remaining");
+        names.add("alliance_blue");
         return names.toArray(new String[0]);
     }
 
@@ -62,6 +63,7 @@ public class StateVectorizer {
 
         state.set(index++, 0, 0, clamp(robot.intakeFill, 0.0, 1.0));
         state.set(index++, 0, 0, clamp(robot.timeRemainingSeconds / MAX_TIME_SECONDS, 0.0, 1.0));
+        state.set(index++, 0, 0, robot.allianceBlue ? 1.0 : 0.0);
         return state;
     }
 

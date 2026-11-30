@@ -14,10 +14,11 @@ public final class RobotSnapshot {
     public final double angularVelocity;      // deg/s, + = counter-clockwise
     public final double intakeFill;           // 0..1, 1.0 = intake full
     public final double timeRemainingSeconds; // seconds left in the current period
+    public final boolean allianceBlue;        // true = Blue alliance, false = Red
 
     public RobotSnapshot(double x, double y, double headingDegrees,
                          double forwardVelocity, double leftVelocity, double angularVelocity,
-                         double intakeFill, double timeRemainingSeconds) {
+                         double intakeFill, double timeRemainingSeconds, boolean allianceBlue) {
         this.x = x;
         this.y = y;
         this.headingDegrees = headingDegrees;
@@ -26,10 +27,11 @@ public final class RobotSnapshot {
         this.angularVelocity = angularVelocity;
         this.intakeFill = intakeFill;
         this.timeRemainingSeconds = timeRemainingSeconds;
+        this.allianceBlue = allianceBlue;
     }
 
     /** Placeholder used before the first real update. */
     public static RobotSnapshot empty() {
-        return new RobotSnapshot(0, 0, 0, 0, 0, 0, 0, 30.0);
+        return new RobotSnapshot(0, 0, 0, 0, 0, 0, 0, 30.0, false);
     }
 }

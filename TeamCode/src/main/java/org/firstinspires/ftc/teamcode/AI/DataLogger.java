@@ -4,6 +4,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
@@ -16,7 +18,7 @@ import java.util.function.LongSupplier;
  * Layout:
  *   # lines     metadata (session id, start time, layout) and, in the middle, event markers;
  *               read with  pandas.read_csv(path, comment='#')  or numpy.loadtxt (skips '#')
- *   header      session_id,t_ms,<state features...>,drive,strafe,turn,intake
+ *   header      session_id,t_ms,<state features...>,drive,strafe,turn,intake,shooter_on
  *   rows        session_id = the run's start time in epoch seconds (same on every row of a file,
  *               unique per run, so files can be concatenated); t_ms = milliseconds since logging
  *               started (monotonic, unaffected by the controller's clock)
@@ -25,7 +27,7 @@ import java.util.function.LongSupplier;
  */
 public class DataLogger {
     public static final String DEFAULT_DIR = "/sdcard/FIRST/java/src/";
-    private static final String[] OUTPUT_NAMES = {"drive", "strafe", "turn", "intake"};
+    private static final String[] OUTPUT_NAMES = {"drive", "strafe", "turn", "intake", "shooter_on"};
 
     private final LongSupplier wallClockMillis;
     private final LongSupplier nanoClock;
@@ -36,6 +38,7 @@ public class DataLogger {
     private long sessionStartNanos;
     private boolean sessionActive = false;
     private boolean openFailed = false;
+    private final Map<String, String> metadata = new LinkedHashMap<>();
     private FileWriter writer;
     private File file;
     private long rows = 0;
@@ -63,6 +66,25 @@ public class DataLogger {
         this.sessionActive = true;
         this.openFailed = false;
         this.rows = 0;
+        this.metadata.clear();
+    }
+
+    /**
+     * Adds a "# key=value" line to the file's header. Call it after startLogging and before the first
+     * row or marker (the header is written then); later calls write the line where the file is.
+     */
+    public void putMetadata(String key, String value) {
+        String clean = (key + "=" + value).replace('\n', ' ').replace('\r', ' ');
+        if (writer != null) {
+            try {
+                writer.write("# meta " + clean + "\n");
+                writer.flush();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        } else {
+            metadata.put(key, clean.substring(key.length() + 1));
+        }
     }
 
     /** The file being written, or null until the first row. */
@@ -70,7 +92,7 @@ public class DataLogger {
         return file;
     }
 
-    public void logStep(Tensor stateVector, double drive, double strafe, double turn, double intake) {
+    public void logStep(Tensor stateVector, double drive, double strafe, double turn, double intake, boolean shooterOn) {
         if (stateVector == null || !ensureOpen()) {
             return;
         }
@@ -84,7 +106,8 @@ public class DataLogger {
             row.append(drive).append(",");
             row.append(strafe).append(",");
             row.append(turn).append(",");
-            row.append(intake).append("\n");
+            row.append(intake).append(",");
+            row.append(shooterOn ? 1 : 0).append("\n");
             writer.write(row.toString());
             writer.flush();
             rows++;
@@ -140,6 +163,9 @@ public class DataLogger {
             writer.write("# started=" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(new Date(sessionStartMillis)) + "\n");
             writer.write("# source=" + baseName + "\n");
             writer.write("# state_vector_size=" + StateVectorizer.VECTOR_SIZE + "\n");
+            for (Map.Entry<String, String> m : metadata.entrySet()) {
+                writer.write("# " + m.getKey() + "=" + m.getValue() + "\n");
+            }
             writer.write("# read with pandas.read_csv(path, comment='#'); lines starting with # are metadata and markers\n");
             writer.write(buildHeader() + "\n");
             writer.flush();

@@ -15,6 +15,7 @@ import java.util.function.LongSupplier;
  *  - velocity: estimated from pose changes (smoothed), in the robot's own frame
  *  - intake fill: elements in the queue / ELEMENT_CAPACITY, 1.0 = full
  *  - time remaining: seconds left in the current period
+ *  - alliance: the alliance selected for this run
  */
 public final class AIInputs {
     public static final double AUTO_PERIOD_SECONDS = 30.0;
@@ -50,7 +51,8 @@ public final class AIInputs {
      * Reads the current state. Call follower.update() and elementQueue.update() first.
      * Pass null for the queue when the sensors aren't available (reports an empty intake).
      */
-    public RobotSnapshot read(Follower follower, ElementQueueSub queueOrNull, double timeRemainingSeconds) {
+    public RobotSnapshot read(Follower follower, ElementQueueSub queueOrNull, double timeRemainingSeconds,
+                              AutoRoutes.Alliance alliance) {
         Pose pose = follower.pose();
         double x = pose.x();
         double y = pose.y();
@@ -68,7 +70,7 @@ public final class AIInputs {
         return new RobotSnapshot(
                 x, y, normalizeDegrees(Math.toDegrees(heading)),
                 forward, left, Math.toDegrees(omegaRadPerS),
-                fill, Math.max(0.0, timeRemainingSeconds));
+                fill, Math.max(0.0, timeRemainingSeconds), alliance == AutoRoutes.Alliance.BLUE);
     }
 
     private void updateVelocity(double x, double y, double heading) {

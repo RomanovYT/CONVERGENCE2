@@ -37,10 +37,7 @@ public class AITeleTraining extends OpMode {
     private AIWeights.Status weights;
     private final AIInputs aiInputs = new AIInputs();
     private final ElapsedTime periodTimer = new ElapsedTime();
-
-    private static boolean RECORDING_ENABLED = true;
-
-    private static final String FRAME_DIR = "/sdcard/FIRST/java/src/captured_frames/";
+    private AllianceStartSelector selector;
 
     @Override
     public void init() {
@@ -67,15 +64,30 @@ public class AITeleTraining extends OpMode {
 
         dataLogger = new DataLogger();
         dataLogger.startLogging("convergence_tele_training");
+
+        selector = AllianceStartSelector.forTeleOp();
+    }
+
+    @Override
+    public void init_loop() {
+        selector.update(gamepad1);
+        selector.addTelemetry(telemetry);
+        telemetry.addData("Weights", weights.allLoaded() ? "loaded" : weights.summary());
+        telemetry.update();
     }
 
 
     @Override
     public void start() {
-        // Same field-frame starting pose as PedroJoshTeleOp, so recorded poses match autonomous.
-        follower.setPose(OpModeStorage.autonomousEndPose);
+        // The chosen start pose puts every recorded pose in the field frame.
+        follower.setPose(selector.getStartPose());
         follower.update();
         periodTimer.reset();
+        dataLogger.putMetadata("alliance", selector.getAlliance().name());
+        dataLogger.putMetadata("start_option", selector.getOption().name());
+        dataLogger.putMetadata("start_pose", String.format(java.util.Locale.US, "%.2f,%.2f,%.1f",
+                selector.getStartPose().x(), selector.getStartPose().y(), Math.toDegrees(selector.getStartPose().heading())));
+        dataLogger.putMetadata("start_pose_trusted", String.valueOf(selector.isPoseTrusted()));
         dataLogger.logMarker("opmode_start");
         convergenceThread.start();
     }
@@ -106,12 +118,12 @@ public class AITeleTraining extends OpMode {
 
         RobotSnapshot snapshot = aiInputs.read(
                 follower, elementQueue,
-                AIInputs.timeRemaining(AIInputs.TELEOP_PERIOD_SECONDS, periodTimer.seconds()));
+                AIInputs.timeRemaining(AIInputs.TELEOP_PERIOD_SECONDS, periodTimer.seconds()),
+                selector.getAlliance());
         convergenceRunnable.updateRobotSensors(snapshot);
 
         Tensor stateTensor = StateVectorizer.buildStateTensor(
                 snapshot, convergenceRunnable.getLatestState().visionDetections);
-        dataLogger.logStep(stateTensor, driveInput, strafeInput, turnInput, intakePower);
 
         double distance = turret.getDistance();
         double targetRPM = ShooterSub.DEFAULT_TARGET_RPM;
@@ -131,11 +143,22 @@ public class AITeleTraining extends OpMode {
             shooter.stop();
         }
 
-        telemetry.addData("AI Training Status", "Recording Expert Driver Data...");
+        // shooter_on = whether the flywheel is commanded to spin after this loop's input. The
+        // offline labeler combines it with the intake power to find when the driver was firing.
+        dataLogger.logStep(stateTensor, driveInput, strafeInput, turnInput, intakePower, shooter.getTargetRpm() > 0);
+
+        telemetry.addData("AI Training Status", "Recording Expert Driver Data (" + selector.getAlliance() + ", start " + selector.getOption() + ")");
+        if (!selector.isPoseTrusted()) {
+            telemetry.addData("WARNING", "start pose was not trusted (no autonomous ran): poses in this file are not in the field frame");
+        }
         telemetry.addData("Queue Debug", elementQueue.getDebugString());
         telemetry.addData("Target Distance (in)", "%.1f", distance);
         telemetry.addData("Next Piece", isPollen ? "Pollen" : "Nectar");
         telemetry.addData("Weights", weights.allLoaded() ? "loaded" : weights.summary());
+        telemetry.addData("AI would choose", "%s (%.0f%%)  fire %.0f%%",
+                convergenceRunnable.getLatestState().decision.action,
+                convergenceRunnable.getLatestState().decision.confidence() * 100,
+                convergenceRunnable.getLatestState().decision.fireProbability * 100);
         telemetry.addData("Target Shooter RPM", "%.0f", targetRPM);
         telemetry.update();
     }
