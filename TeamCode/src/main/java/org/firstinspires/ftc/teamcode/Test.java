@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+/* package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -38,7 +38,7 @@ public class Test extends OpMode{
 
         JustinTucker.setPosition(SERVO_POS_IN);
 
-         */
+
     }
 
 
@@ -53,3 +53,4 @@ public class Test extends OpMode{
         cycloid.setPower(cycloidpower);
     }
 }
+*/
