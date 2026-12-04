@@ -30,8 +30,6 @@ public class PedroJoshTeleOp extends OpMode{
     private DcMotor intake;
     private DcMotor cycloid;
 
-    private IncrementServo JustinTuckerIncrement;
-    private IncrementMotor shooterIncrement;
     private static final double SERVO_POS_OUT = 0.325;
     private static final double SERVO_POS_IN = 0.85;
 
