@@ -24,7 +24,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 @TeleOp(name = "Turret Test", group = "Tests")
 public class TurretTest extends OpMode {
     private static final String TOP_SHOOTER_NAME = "tSpinShooter";
-    private static final String BOTTOM_SHOOTER_NAME = "bSpinShooter";
+    /* private static final String BOTTOM_SHOOTER_NAME = "bSpinShooter"; */
 
     // Both motors get the same power. If your two flywheels need to spin opposite ways, flip one of
     // these (the power value sent to both stays the same).
@@ -37,7 +37,7 @@ public class TurretTest extends OpMode {
 
     private final TurretSub turret = new TurretSub();
     private DcMotorEx topShooter;
-    private DcMotorEx bottomShooter;
+    /* private DcMotorEx bottomShooter; */
 
     private double lastPosition = 0.5;
     private double shooterPower = 0.0;
@@ -48,11 +48,16 @@ public class TurretTest extends OpMode {
         lastPosition = turret.getCurrentPosition();
 
         topShooter = hardwareMap.get(DcMotorEx.class, TOP_SHOOTER_NAME);
-        bottomShooter = hardwareMap.get(DcMotorEx.class, BOTTOM_SHOOTER_NAME);
+        /* bottomShooter = hardwareMap.get(DcMotorEx.class, bottomShooter); */
         topShooter.setDirection(TOP_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
-        bottomShooter.setDirection(BOTTOM_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
-        for (DcMotorEx motor : new DcMotorEx[]{topShooter, bottomShooter}) {
+        /* bottomShooter.setDirection(BOTTOM_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD); */
+        /* for (DcMotorEx motor : new DcMotorEx[]{topShooter, bottomShooter}) {
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // plain power, no speed control
+            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+            motor.setPower(0.0);
+        } */
+        for (DcMotorEx motor : new DcMotorEx[]{topShooter}) {
+            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);   // plain power, no speed control
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             motor.setPower(0.0);
         }
@@ -73,7 +78,7 @@ public class TurretTest extends OpMode {
 
         shooterPower = Math.max(0.0, Math.min(1.0, gamepad1.right_trigger)) * POWER_LIMIT;
         topShooter.setPower(shooterPower);
-        bottomShooter.setPower(shooterPower);
+        /* bottomShooter.setPower(shooterPower); */
 
         double position = turret.getCurrentPosition();
         double moved = position - lastPosition;
@@ -91,9 +96,9 @@ public class TurretTest extends OpMode {
         } else {
             telemetry.addData("Limelight", "no target (turret holds its position)");
         }
-        telemetry.addData("Shooter power", "%.2f  (both motors)", shooterPower);
+        telemetry.addData("Shooter power", "%.2f  (top motor)", shooterPower);
         telemetry.addData("tSpinShooter velocity", "%.0f ticks/s", topShooter.getVelocity());
-        telemetry.addData("bSpinShooter velocity", "%.0f ticks/s", bottomShooter.getVelocity());
+        /* telemetry.addData("bSpinShooter velocity", "%.0f ticks/s", bottomShooter.getVelocity()); */
         telemetry.update();
     }
 
@@ -102,8 +107,8 @@ public class TurretTest extends OpMode {
         if (topShooter != null) {
             topShooter.setPower(0.0);
         }
-        if (bottomShooter != null) {
+        /* if (bottomShooter != null) {
             bottomShooter.setPower(0.0);
-        }
+        } */
     }
 }
