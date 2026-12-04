@@ -15,6 +15,7 @@ public class IncrementNumber {
     public IncrementNumber(double startValue) {
         value = startValue;
     }
+    public IncrementNumber(double startValue, double maxStep, double minStep) {}
 
     public void update(boolean increaseState, boolean decreaseState, boolean stepIncreaseState, boolean stepDecreaseState, Telemetry telemetry) {
         if (increaseState && !lastIncreaseState) {
