@@ -45,4 +45,7 @@ public class IncrementNumber {
     public double getStepSize() {
         return stepSize;
     }
+    public void setValue(double newValue) {
+        value = newValue;
+    }
 }
