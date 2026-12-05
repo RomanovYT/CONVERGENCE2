@@ -33,35 +33,33 @@ public class PedroJoshTeleOp extends OpMode{
     private Follower follower;
     private final ShooterSub shooter = new ShooterSub();
     private DcMotor intake;
-    private DcMotor cycloid;
+    // private DcMotor cycloid;
 
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
     private final TurretSub turret = new TurretSub();
     private boolean turretOk = false;
-    private boolean isPollenNext = true; // true = Pollen (X), false = Nectar (B)
     private boolean lastRightBumper = false;
     private boolean lastLeftBumper = false;
     private boolean shooterRunning = false;
 
-    double touchStartX = 0;
-    boolean wasTouching = false;
-
-    private final IncrementNumber compressionValue = new IncrementNumber(0);
+    private final IncrementNumber shooterRpmValue = new IncrementNumber(ShooterSub.DEFAULT_TARGET_RPM);
 
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
 
         intake = hardwareMap.get(DcMotor.class, "intake");
-        cycloid = hardwareMap.get(DcMotor.class, "cycloid");
+        // cycloid = hardwareMap.get(DcMotor.class, "cycloid");
 
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
+        /*
         cycloid.setPower(1.0);
-        cycloid.setTargetPosition(100);
+        cycloid.setTargetPosition(-200);
         cycloid.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         cycloid.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        */
 
         shooter.init(hardwareMap);
 
@@ -98,52 +96,16 @@ public class PedroJoshTeleOp extends OpMode{
 
         // Turret update: Auto-aim by default, hold gamepad2.x for manual override backup
         if (gamepad2.x) {
-            turret.update(true, gamepad2.right_stick_x);
+            turret.update(true, -gamepad2.right_stick_x);
         } else if (turretOk) {
             turret.update(false, 0.0);
         }
 
-        // Cycloid control logic: X sets to Pollen (100), B sets to Nectar (2700)
+        // Cycloid control logic commented out
 
-        if (gamepad1.touchpad_finger_1) {
-            if (!wasTouching) {
-                touchStartX = gamepad1.touchpad_finger_1_x;
-                wasTouching = true;
-            }
-        } else if (wasTouching) {
-            double deltaX = gamepad1.touchpad_finger_1_x - touchStartX;
-
-            if (deltaX > 0.4) {
-                cycloid.setTargetPosition(100);
-                isPollenNext = true;
-                gamepad1.rumbleBlips(1);
-            } else if (deltaX < -0.4) {
-                cycloid.setTargetPosition(-2700);
-                isPollenNext = false;
-                gamepad1.rumbleBlips(2);
-            }
-            wasTouching = false;
-        }
-
-        if (gamepad1.x) {
-            cycloid.setTargetPosition(100);
-            isPollenNext = true;
-        }
-        if (gamepad1.b) {
-            cycloid.setTargetPosition(-2700);
-            isPollenNext = false;
-        }
-
-        // Calculate target RPM using ShooterSettings LUT based on distance and Pollen/Nectar selection
-        double distance = turretOk ? turret.getDistance() : -1.0;
-        double targetRPM = ShooterSub.DEFAULT_TARGET_RPM;
-
-        if (distance > 0) {
-            ShooterSettings settings = isPollenNext
-                    ? ShooterSettings.getPollenSettings(distance)
-                    : ShooterSettings.getNectarSettings(distance);
-            targetRPM = AutoAim.sanitizeRpm(settings.rpm);
-        }
+        // Adjust target RPM using IncrementNumber with Gamepad 2 Dpad
+        shooterRpmValue.update(gamepad2.dpad_right, gamepad2.dpad_left, gamepad2.dpad_up, gamepad2.dpad_down, telemetry);
+        double targetRPM = shooterRpmValue.getValue();
 
         // Shooter toggle logic: Press right bumper to turn on, press left bumper to turn off
         boolean rightBumperPressed = gamepad2.right_bumper && !lastRightBumper;
@@ -165,6 +127,8 @@ public class PedroJoshTeleOp extends OpMode{
         lastRightBumper = gamepad2.right_bumper;
         lastLeftBumper = gamepad2.left_bumper;
 
+        double distance = turretOk ? turret.getDistance() : -1.0;
+
         if (turretOk) {
             if (turret.hasTarget()) {
                 telemetry.addData("Limelight", "Target Locked | tx: %.2f", turret.getTargetTx());
@@ -176,7 +140,6 @@ public class PedroJoshTeleOp extends OpMode{
             telemetry.addData("Limelight", "UNAVAILABLE");
         }
 
-        telemetry.addData("Game Piece", isPollenNext ? "Pollen" : "Nectar");
         telemetry.addData("Target Distance (in)", "%.1f", distance);
         telemetry.addData("Target Shooter RPM", "%.0f", targetRPM);
         telemetry.addData("Shooter Actual RPM", "%.0f", shooter.getRpm());

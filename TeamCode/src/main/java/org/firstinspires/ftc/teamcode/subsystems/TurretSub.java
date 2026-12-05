@@ -6,6 +6,8 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes.FiducialResult;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.teamcode.util.IncrementNumber;
+
 import java.util.List;
 
 public class TurretSub {
@@ -17,26 +19,70 @@ public class TurretSub {
     private static final double TURRET_MAX = 0.9;
     private static final double TURRET_KP = 0.003;
 
+    // Deadband and Latching variables
+    private static final double DEADBAND = 0.5; // degrees
+    private int lockedTagId = -1; // -1 means no tag currently locked
+
+
     public void init (HardwareMap hardwareMap) {
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(1);
         limelight.start();
 
         turret = hardwareMap.get(Servo.class, "turretServo");
-        turretPosition = 0.5;
+        turretPosition = 1.0;
         turret.setPosition(turretPosition);
+        lockedTagId = -1;
+    }
+
+    public void initLimelight(HardwareMap hardwareMap) {
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight.pipelineSwitch(1);
+        limelight.start();
+        lockedTagId = -1;
     }
 
     public void update(boolean manualOverride, double manualInput) {
         if (manualOverride) {
+            lockedTagId = -1; // Reset lock when using manual override
             if (Math.abs(manualInput) > 0.1) {
                 turretPosition += manualInput * 0.01;
             }
         } else {
             LLResult result = limelight.getLatestResult();
             if (result != null && result.isValid()) {
-                double tx = result.getTx();
-                turretPosition -= tx * TURRET_KP;
+                List<FiducialResult> fiducials = result.getFiducialResults();
+                if (!fiducials.isEmpty()) {
+                    FiducialResult targetFiducial = null;
+
+                    // 1. Check if our currently locked tag is still visible in the frame
+                    if (lockedTagId != -1) {
+                        for (FiducialResult f : fiducials) {
+                            if (f.getFiducialId() == lockedTagId) {
+                                targetFiducial = f;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 2. If the locked tag is gone (or we didn't have one), latch onto the first available tag
+                    if (targetFiducial == null) {
+                        targetFiducial = fiducials.get(0);
+                        lockedTagId = targetFiducial.getFiducialId();
+                    }
+
+                    // 3. Apply tracking logic with deadband on the latched tag's horizontal offset
+                    double tx = targetFiducial.getTargetXDegrees();
+                    if (Math.abs(tx) > DEADBAND) {
+                        turretPosition -= tx * TURRET_KP;
+                    }
+                } else {
+                    // No tags visible at all, release the lock
+                    lockedTagId = -1;
+                }
+            } else {
+                // Invalid result, release the lock
+                lockedTagId = -1;
             }
         }
 
@@ -48,13 +94,19 @@ public class TurretSub {
     }
 
     public boolean hasTarget() {
-        LLResult result = limelight.getLatestResult();
-        return result != null && result.isValid();
+        return lockedTagId != -1;
     }
 
     public double getTargetTx() {
         LLResult result = limelight.getLatestResult();
-        return (result != null && result.isValid()) ? result.getTx() : 0.0;
+        if (result != null && result.isValid() && lockedTagId != -1) {
+            for (FiducialResult f : result.getFiducialResults()) {
+                if (f.getFiducialId() == lockedTagId) {
+                    return f.getTargetXDegrees();
+                }
+            }
+        }
+        return 0.0;
     }
 
     public double getCurrentPosition() {
@@ -63,13 +115,14 @@ public class TurretSub {
 
     public double getDistance() {
         LLResult result = limelight.getLatestResult();
-        if (result != null && result.isValid()) {
-            List<FiducialResult> fiducials = result.getFiducialResults();
-            if (!fiducials.isEmpty()) {
-                Pose3D camPose = fiducials.get(0).getCameraPoseTargetSpace();
-                double x = camPose.getPosition().x;
-                double z = camPose.getPosition().z;
-                return Math.hypot(x, z) * 39.3701;
+        if (result != null && result.isValid() && lockedTagId != -1) {
+            for (FiducialResult f : result.getFiducialResults()) {
+                if (f.getFiducialId() == lockedTagId) {
+                    Pose3D camPose = f.getCameraPoseTargetSpace();
+                    double x = camPose.getPosition().x;
+                    double z = camPose.getPosition().z;
+                    return Math.hypot(x, z) * 39.3701;
+                }
             }
         }
         return -1.0;

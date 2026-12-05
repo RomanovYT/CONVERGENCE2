@@ -10,7 +10,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  */
 public class ShooterSub {
     public static final double TICKS_PER_REV = 28.0;
-    public static final double DEFAULT_TARGET_RPM = 5215.0;
+    public static final double DEFAULT_TARGET_RPM = 3150.0;
+    private static final double TOP_RPM_MULTIPLIER = 1.0; // tSpinShooter runs 5% faster than bSpinShooter
 
     private static final double KP = 36;
     private static final double KI = 0.0;
@@ -56,9 +57,10 @@ public class ShooterSub {
 
     public void setRpm(double rpm) {
         targetRpm = rpm;
-        double tps = rpmToTps(rpm);
-        topMotor.setVelocity(tps);
-        bottomMotor.setVelocity(tps);
+        double topRps = rpmToTps(rpm * TOP_RPM_MULTIPLIER);
+        double bottomRps = rpmToTps(rpm);
+        topMotor.setVelocity(topRps);
+        bottomMotor.setVelocity(bottomRps);
     }
 
     public void spinUp() {
@@ -88,7 +90,8 @@ public class ShooterSub {
     }
 
     public boolean isAtRpm(double targetRpm, double toleranceRpm) {
-        return Math.abs(getTopRpm() - targetRpm) <= toleranceRpm &&
+        double expectedTopRpm = targetRpm * TOP_RPM_MULTIPLIER;
+        return Math.abs(getTopRpm() - expectedTopRpm) <= toleranceRpm &&
                 Math.abs(getBottomRpm() - targetRpm) <= toleranceRpm;
     }
 }
