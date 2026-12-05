@@ -19,7 +19,7 @@ public class TurretSub {
 
     public void init (HardwareMap hardwareMap) {
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
-        limelight.pipelineSwitch(0);
+        limelight.pipelineSwitch(1);
         limelight.start();
 
         turret = hardwareMap.get(Servo.class, "turretServo");

@@ -58,10 +58,10 @@ public class PedroJoshTeleOp extends OpMode{
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
+        cycloid.setPower(1.0);
+        cycloid.setTargetPosition(100);
         cycloid.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         cycloid.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        cycloid.setPower(1.0);
-        cycloid.setTargetPosition(-1400);
 
         shooter.init(hardwareMap);
 
@@ -103,7 +103,7 @@ public class PedroJoshTeleOp extends OpMode{
             turret.update(false, 0.0);
         }
 
-        // Cycloid control logic: X sets to Pollen (-1400), B sets to Nectar (1900)
+        // Cycloid control logic: X sets to Pollen (100), B sets to Nectar (2700)
 
         if (gamepad1.touchpad_finger_1) {
             if (!wasTouching) {
@@ -114,11 +114,11 @@ public class PedroJoshTeleOp extends OpMode{
             double deltaX = gamepad1.touchpad_finger_1_x - touchStartX;
 
             if (deltaX > 0.4) {
-                cycloid.setTargetPosition(-1400);
+                cycloid.setTargetPosition(100);
                 isPollenNext = true;
                 gamepad1.rumbleBlips(1);
             } else if (deltaX < -0.4) {
-                cycloid.setTargetPosition(1900);
+                cycloid.setTargetPosition(-2700);
                 isPollenNext = false;
                 gamepad1.rumbleBlips(2);
             }
@@ -126,11 +126,11 @@ public class PedroJoshTeleOp extends OpMode{
         }
 
         if (gamepad1.x) {
-            cycloid.setTargetPosition(-1400);
+            cycloid.setTargetPosition(100);
             isPollenNext = true;
         }
         if (gamepad1.b) {
-            cycloid.setTargetPosition(1900);
+            cycloid.setTargetPosition(-2700);
             isPollenNext = false;
         }
 
