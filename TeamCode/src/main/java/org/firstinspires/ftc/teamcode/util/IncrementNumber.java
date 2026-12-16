@@ -4,7 +4,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class IncrementNumber {
     private static final double MAX_VALUE = 1000;
-    private static final double MIN_VALUE = 0.01;
+    private static final double MIN_VALUE = 0.001;
     private boolean lastIncreaseState = false;
     private boolean lastDecreaseState = false;
     private boolean lastStepIncreaseState = false;

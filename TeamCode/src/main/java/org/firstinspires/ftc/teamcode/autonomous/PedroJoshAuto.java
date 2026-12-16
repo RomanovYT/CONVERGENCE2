@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.autonomous;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 
+import android.graphics.Color;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -9,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.ModuleSub;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterSub;
 import org.firstinspires.ftc.teamcode.subsystems.ElementQueueSub;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSub;
@@ -29,6 +32,7 @@ public class PedroJoshAuto extends OpMode {
     private Follower follower;
     private final ShooterSub shooter = new ShooterSub();
     private final ElementQueueSub elementQueue = new ElementQueueSub();
+    private final ModuleSub modules = new ModuleSub();
     private boolean sensorsOk = false;
     private SensorWaits waits;
     private final TurretSub turret = new TurretSub();
@@ -55,6 +59,7 @@ public class PedroJoshAuto extends OpMode {
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         shooter.init(hardwareMap);
+        modules.init(hardwareMap);
 
         // If the intake/chamber sensors aren't in the robot config, fall back to fixed timers
         // instead of failing the whole auto.
@@ -78,6 +83,8 @@ public class PedroJoshAuto extends OpMode {
 
     @Override
     public void init_loop() {
+        modules.clearCache();
+
         readSelectionInput();
         applySelection();
 
@@ -115,6 +122,8 @@ public class PedroJoshAuto extends OpMode {
 
     @Override
     public void loop() {
+        modules.clearCache();
+
         follower.update();
         if (sensorsOk) {
             elementQueue.update();
@@ -187,9 +196,11 @@ public class PedroJoshAuto extends OpMode {
 
         if (x && !prevX) {
             alliance = AutoRoutes.Alliance.BLUE;
+            modules.setLedColor(Color.BLUE);
         }
         if (b && !prevB) {
             alliance = AutoRoutes.Alliance.RED;
+            modules.setLedColor(Color.RED);
         }
         if (up && !prevUp) {
             position = AutoRoutes.Position.UP;
@@ -199,9 +210,11 @@ public class PedroJoshAuto extends OpMode {
         }
         if (right && !prevRight) {
             cycles++;
+            modules.setFlash(true);
         }
         if (left && !prevLeft) {
             cycles--;
+            modules.setFlash(false);
         }
         cycles = Math.max(0, Math.min(cycles, AutoRoutes.maxCycles(position)));
 
