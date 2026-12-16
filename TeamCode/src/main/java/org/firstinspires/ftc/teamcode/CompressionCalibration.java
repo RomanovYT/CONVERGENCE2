@@ -42,7 +42,6 @@ public class CompressionCalibration extends OpMode{
             compressionValue.setValue(-2700);
         }
 
-        telemetry.addData("Status", "Cycloid control commented out.");
         telemetry.update();
     }
 }
