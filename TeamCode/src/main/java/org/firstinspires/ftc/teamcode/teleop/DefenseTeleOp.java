@@ -19,8 +19,10 @@ public class DefenseTeleOp extends OpMode {
     private Follower follower;
     private final ShooterSub shooter = new ShooterSub();
     private DcMotor intake;
-    private DcMotor cycloid;
+    // private DcMotor cycloid;
     private CRServo intakeServo;
+
+    private Servo turretServo;
 
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
     private boolean isShootState = false; // false = Intake state, true = Shoot state
@@ -38,20 +40,20 @@ public class DefenseTeleOp extends OpMode {
         follower = Constants.create(hardwareMap);
 
         intake = hardwareMap.get(DcMotor.class, "intake");
-        cycloid = hardwareMap.get(DcMotor.class, "cycloid");
+        // cycloid = hardwareMap.get(DcMotor.class, "cycloid");
         intakeServo = hardwareMap.get(CRServo.class, "Intake Servo");
-        Servo turretServo = hardwareMap.get(Servo.class, "turretServo");
+        turretServo = hardwareMap.get(Servo.class, "turretServo");
 
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        // Set cycloid and turret to hold initial position without updating in loop
+        // Set cycloid to hold initial position without updating in loop
+        /*
         cycloid.setPower(1.0);
         cycloid.setTargetPosition(-200);
         cycloid.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         cycloid.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
-        turretServo.setPosition(1.0);
+        */
 
         intakeServo.setPower(0.0);
 
@@ -59,6 +61,13 @@ public class DefenseTeleOp extends OpMode {
 
         telemetry.addData("Status", "DefenseTeleOp Initialized. GP2 Dpad: Adjust Shooter RPM. Swipe up GP2 touchpad: Intake/Shoot mode.");
         telemetry.update();
+    }
+
+    @Override
+    public void start() {
+        if (turretServo != null) {
+            turretServo.setPosition(0.79);
+        }
     }
 
     @Override

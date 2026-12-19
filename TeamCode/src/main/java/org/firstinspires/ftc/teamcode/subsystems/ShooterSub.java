@@ -10,12 +10,12 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  */
 public class ShooterSub {
     public static final double TICKS_PER_REV = 28.0;
-    public static final double DEFAULT_TARGET_RPM = 3150.0;
-    private static final double TOP_RPM_MULTIPLIER = 1.0; // tSpinShooter runs 5% faster than bSpinShooter
+    public static final double DEFAULT_TARGET_RPM = 3100.0;
+    private static final double TOP_RPM_MULTIPLIER = 1.1; // tSpinShooter runs 5% faster than bSpinShooter
 
     private static final double KP = 36;
     private static final double KI = 0.0;
-    private static final double KD = 2.0;
+    private static final double KD = 2.50;
     private static final double TPS_LOW = 280.0;
     private static final double KF_LOW = 20.83;
     private static final double TPS_HIGH = (5000.0 * TICKS_PER_REV) / 60.0;

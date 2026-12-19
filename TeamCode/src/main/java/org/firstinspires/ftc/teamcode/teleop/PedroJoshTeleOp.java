@@ -34,8 +34,8 @@ public class PedroJoshTeleOp extends OpMode{
     private Follower follower;
     private final ShooterSub shooter = new ShooterSub();
     private DcMotor intake;
-    private DcMotor cycloid;
-    private CRServo intakeServo;
+    // private DcMotor cycloid;
+    // private CRServo intakeServo;
 
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
     private final TurretSub turret = new TurretSub();
@@ -57,18 +57,20 @@ public class PedroJoshTeleOp extends OpMode{
         follower = Constants.create(hardwareMap);
 
         intake = hardwareMap.get(DcMotor.class, "intake");
-        cycloid = hardwareMap.get(DcMotor.class, "cycloid");
-        intakeServo = hardwareMap.get(CRServo.class, "Intake Servo");
+        // cycloid = hardwareMap.get(DcMotor.class, "cycloid");
+        // intakeServo = hardwareMap.get(CRServo.class, "Intake Servo");
 
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
+        /*
         cycloid.setPower(1.0);
         cycloid.setTargetPosition(-200);
         cycloid.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         cycloid.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        */
 
-        intakeServo.setPower(0.0);
+        // intakeServo.setPower(0.0);
 
         shooter.init(hardwareMap);
 
@@ -103,13 +105,13 @@ public class PedroJoshTeleOp extends OpMode{
         }
         intake.setPower(intakePower);
 
-        if (isShootState) {
+        /* if (isShootState) {
             // Shoot state: run both normal intake motor and the servo
             intakeServo.setPower(intakePower);
         } else {
             // Intake state: run just the normal intake motor
             intakeServo.setPower(0.0);
-        }
+        } */
 
         // Turret update: Auto-aim by default, hold gamepad2.x for manual override backup
         if (gamepad2.x) {
@@ -118,7 +120,7 @@ public class PedroJoshTeleOp extends OpMode{
             turret.update(false, 0.0);
         }
 
-        // Touchpad swipe up on gamepad2 to cycle Intake/Shoot states
+        /* Touchpad swipe up on gamepad2 to cycle Intake/Shoot states
         if (gamepad2.touchpad_finger_1) {
             if (!wasTouchingGamepad2) {
                 touchStartY2 = gamepad2.touchpad_finger_1_y;
@@ -133,7 +135,7 @@ public class PedroJoshTeleOp extends OpMode{
                 gamepad2.rumbleBlips(isShootState ? 2 : 1);
             }
             wasTouchingGamepad2 = false;
-        }
+        } */
 
 
 
@@ -165,14 +167,16 @@ public class PedroJoshTeleOp extends OpMode{
 
         if (turretOk) {
             if (turret.hasTarget()) {
-                telemetry.addData("Limelight", "Target Locked | tx: %.2f", turret.getTargetTx());
+                telemetry.addData("Limelight", "Target Locked | tx: %.2f | Pipeline: %d", turret.getTargetTx(), turret.getPipeline());
             } else {
-                telemetry.addData("Limelight", "Searching...");
+                telemetry.addData("Limelight", "Searching... | Pipeline: %d", turret.getPipeline());
             }
             telemetry.addData("Turret Position", turret.getCurrentPosition());
         } else {
             telemetry.addData("Limelight", "UNAVAILABLE");
         }
+
+        telemetry.addData("Alliance", OpModeStorage.alliance != null ? OpModeStorage.alliance : "BLUE (Default)");
 
         telemetry.addData("Intake Mode", isShootState ? "SHOOT (Motor + CRServo)" : "INTAKE (Motor Only)");
         telemetry.addData("Game Piece", isPollenNext ? "Pollen" : "Nectar");

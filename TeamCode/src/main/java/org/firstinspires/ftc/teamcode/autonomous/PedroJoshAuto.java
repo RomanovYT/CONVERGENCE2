@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.util.OpModeStorage;
  *   D-pad up = Up start      D-pad down = Down start
  *   D-pad right / left = more / fewer intake cycles
  */
-@Autonomous(name = "PedroJoshAuto")
+@Autonomous(name = "PedroJoshAuto", preselectTeleOp = "DummyTele")
 public class PedroJoshAuto extends OpMode {
 
     private Follower follower;
@@ -73,6 +73,7 @@ public class PedroJoshAuto extends OpMode {
         // Same idea for the Limelight/turret: without it, shots use the default RPM and no aiming.
         try {
             turret.init(hardwareMap);
+            turret.setPipeline(TurretSub.getPipelineForAlliance(alliance));
             turretOk = true;
         } catch (RuntimeException e) {
             turretOk = false;
@@ -91,7 +92,7 @@ public class PedroJoshAuto extends OpMode {
         AutoRoutes.Route route = AutoRoutes.get(alliance, position, cycles);
 
         telemetry.addData("Sensors", sensorsOk ? "OK (sensor-triggered waits)" : "UNAVAILABLE (fixed timers)");
-        telemetry.addData("Limelight/turret", turretOk ? "OK (auto-aim on)" : "UNAVAILABLE (default RPM, no aiming)");
+        telemetry.addData("Limelight/turret", turretOk ? ("OK (auto-aim on, pipeline " + turret.getPipeline() + ")") : "UNAVAILABLE (default RPM, no aiming)");
         telemetry.addLine("--- AUTO SELECTION (gamepad1) ---");
         telemetry.addData("Alliance", alliance + "   (X = Blue, B = Red)");
         telemetry.addData("Start position", position + "   (D-pad up / down)");
@@ -228,6 +229,9 @@ public class PedroJoshAuto extends OpMode {
 
     // Moves the follower's pose to the selected route's start whenever the selection changes.
     private void applySelection() {
+        if (turretOk) {
+            turret.setPipeline(TurretSub.getPipelineForAlliance(alliance));
+        }
         AutoRoutes.Route route = AutoRoutes.get(alliance, position, cycles);
         if (route != null && route != appliedRoute) {
             follower.setPose(route.start);

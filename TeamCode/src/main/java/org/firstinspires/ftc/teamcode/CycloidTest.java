@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+/*
 @TeleOp(name="CycloidTest")
 public class CycloidTest extends OpMode {
     private DcMotor cycloid;
@@ -26,4 +27,11 @@ public class CycloidTest extends OpMode {
         telemetry.addData("Encoder Position", cycloid.getCurrentPosition());
         telemetry.update();
     }
+}
+*/
+public class CycloidTest extends OpMode {
+    @Override
+    public void init() {}
+    @Override
+    public void loop() {}
 }

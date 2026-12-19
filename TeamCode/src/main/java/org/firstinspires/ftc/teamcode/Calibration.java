@@ -16,7 +16,7 @@ public class Calibration extends OpMode {
     private boolean turretOk = false;
 
     private DcMotor intake;
-    private DcMotor cycloid;
+    // private DcMotor cycloid;
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
 
     private final IncrementNumber shooterRpmValue = new IncrementNumber(ShooterSub.DEFAULT_TARGET_RPM);
@@ -29,11 +29,13 @@ public class Calibration extends OpMode {
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
+        /*
         cycloid = hardwareMap.get(DcMotor.class, "cycloid");
         cycloid.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        cycloid.setPower(1.0);
+        cycloid.setPower(0.0);
         cycloid.setTargetPosition(-200);
         cycloid.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        */
 
         try {
             turret.initLimelight(hardwareMap);
@@ -42,7 +44,7 @@ public class Calibration extends OpMode {
             turretOk = false;
         }
 
-        telemetry.addData("Status", "Calibration Initialized. GP2 Dpad: Shooter RPM, GP1 Dpad: Cycloid Position. Triggers: Intake.");
+        telemetry.addData("Status", "Calibration Initialized. GP2 Dpad: Shooter RPM. Triggers: Intake.");
         telemetry.update();
     }
 
@@ -79,8 +81,10 @@ public class Calibration extends OpMode {
         telemetry.addData("Average RPM", shooter.getRpm());
         telemetry.addData("At Target?", shooter.isAtRpm(targetRpm, 100.0) ? "YES" : "NO");
 
+        /*
         telemetry.addData("--- CYCLOID / COMPRESSION ---", "");
         telemetry.addData("Cycloid Actual Pos", cycloid.getCurrentPosition());
+        */
 
         telemetry.addData("--- INTAKE & LIMELIGHT ---", "");
         telemetry.addData("Intake Power", intakePower);
@@ -104,8 +108,10 @@ public class Calibration extends OpMode {
         if (intake != null) {
             intake.setPower(0.0);
         }
+        /*
         if (cycloid != null) {
             cycloid.setPower(0.0);
         }
+        */
     }
 }
