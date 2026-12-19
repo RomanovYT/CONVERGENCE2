@@ -46,8 +46,7 @@ public class PedroJoshTeleOp extends OpMode{
     private boolean lastLeftBumper = false;
     private boolean shooterRunning = false;
 
-    double touchStartX = 0;
-    boolean wasTouching = false;
+
     boolean wasTouchingGamepad2 = false;
     double touchStartY2 = 0;
 
@@ -136,35 +135,7 @@ public class PedroJoshTeleOp extends OpMode{
             wasTouchingGamepad2 = false;
         }
 
-        // Touchpad horizontal swipe on gamepad1 for Pollen/Nectar selection
-        if (gamepad1.touchpad_finger_1) {
-            if (!wasTouching) {
-                touchStartX = gamepad1.touchpad_finger_1_x;
-                wasTouching = true;
-            }
-        } else if (wasTouching) {
-            double deltaX = gamepad1.touchpad_finger_1_x - touchStartX;
 
-            if (deltaX > 0.4) {
-                cycloid.setTargetPosition(-200);
-                isPollenNext = true;
-                gamepad1.rumbleBlips(1);
-            } else if (deltaX < -0.4) {
-                cycloid.setTargetPosition(-2700);
-                isPollenNext = false;
-                gamepad1.rumbleBlips(2);
-            }
-            wasTouching = false;
-        }
-
-        if (gamepad1.x) {
-            cycloid.setTargetPosition(-200);
-            isPollenNext = true;
-        }
-        if (gamepad1.b) {
-            cycloid.setTargetPosition(-2700);
-            isPollenNext = false;
-        }
 
         // Adjust target RPM using IncrementNumber with Gamepad 2 Dpad
         shooterRpmValue.update(gamepad2.dpad_right, gamepad2.dpad_left, gamepad2.dpad_up, gamepad2.dpad_down, telemetry);

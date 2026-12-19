@@ -20,7 +20,6 @@ public class Calibration extends OpMode {
     private static final SlewRateLimiter intakeLimiter = new SlewRateLimiter(1.0);
 
     private final IncrementNumber shooterRpmValue = new IncrementNumber(ShooterSub.DEFAULT_TARGET_RPM);
-    private final IncrementNumber compressionValue = new IncrementNumber(-200);
 
     @Override
     public void init() {
@@ -63,18 +62,6 @@ public class Calibration extends OpMode {
             shooterRpmValue.setValue(0.0);
         }
 
-        // Cycloid / Compression Increment adjustment (Gamepad 1 Dpad)
-        compressionValue.update(gamepad1.dpad_right, gamepad1.dpad_left, gamepad1.dpad_up, gamepad1.dpad_down, null);
-        cycloid.setTargetPosition((int) compressionValue.getValue());
-
-        // Cycloid presets (Gamepad 1 X / B)
-        if (gamepad1.x) {
-            compressionValue.setValue(-200);
-        }
-        if (gamepad1.b) {
-            compressionValue.setValue(-2700);
-        }
-
         // Intake controls from TeleOp (Gamepad 2 triggers with slew rate limiter)
         double rawIntakePower = gamepad2.right_trigger - gamepad2.left_trigger;
         double filteredIntakePower = intakeLimiter.calculate(rawIntakePower);
@@ -93,8 +80,6 @@ public class Calibration extends OpMode {
         telemetry.addData("At Target?", shooter.isAtRpm(targetRpm, 100.0) ? "YES" : "NO");
 
         telemetry.addData("--- CYCLOID / COMPRESSION ---", "");
-        telemetry.addData("Compression Target Pos", compressionValue.getValue());
-        telemetry.addData("Compression Step Size", compressionValue.getStepSize());
         telemetry.addData("Cycloid Actual Pos", cycloid.getCurrentPosition());
 
         telemetry.addData("--- INTAKE & LIMELIGHT ---", "");

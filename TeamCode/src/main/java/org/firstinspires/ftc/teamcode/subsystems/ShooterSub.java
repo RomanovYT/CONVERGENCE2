@@ -35,9 +35,9 @@ public class ShooterSub {
         topMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         bottomMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        // If your physical build requires one motor to spin in reverse, set REVERSE here:
-        topMotor.setDirection(DcMotor.Direction.FORWARD);
-        bottomMotor.setDirection(DcMotor.Direction.FORWARD);
+        // Set shooter motors to run reversed
+        topMotor.setDirection(DcMotor.Direction.REVERSE);
+        bottomMotor.setDirection(DcMotor.Direction.REVERSE);
 
         configurePidf(rpmToTps(DEFAULT_TARGET_RPM));
     }
